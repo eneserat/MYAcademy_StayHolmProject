@@ -1,0 +1,1092 @@
+@model MYAcademy_StayHolmProject.Dtos.CategoryDtos.GetByIdCategoryDto
+@{
+    ViewData["Title"] = "Kategori Düzenle";
+    Layout = "~/Views/Shared/AdminLayout/Index.cshtml";
+
+    // Tüm değerler Model'den gelir. Doğrulama hatasıyla dönüldüğünde de girilen değerler korunur.
+    var categoryId = Model?.CategoryId ?? string.Empty;
+    var categoryName = Model?.CategoryName ?? string.Empty;
+    var isActive = Model?.IsActive ?? false;
+    var currentIcon = Model?.CategoryIcon?.Trim() ?? string.Empty;
+
+    // CreateCategory sayfasıyla aynı ikon seti — Value = kaydedilecek ikon adı (SVG symbol id), Tone = yalnızca görsel renk
+    var icons = new[]
+    {
+        new { Value = "c-stuga",      Label = "Kır Evi",      Tone = "forest" },
+        new { Value = "c-fjallstuga", Label = "Dağ Kulübesi", Tone = "fjall"  },
+        new { Value = "c-skargard",   Label = "Takımada",     Tone = "sea"    },
+        new { Value = "c-lagenhet",   Label = "Daire",        Tone = "city"   },
+        new { Value = "c-herrgard",   Label = "Malikâne",     Tone = "manor"  },
+        new { Value = "c-glaskupol",  Label = "Cam Kubbe",    Tone = "aurora" },
+        new { Value = "c-tradhus",    Label = "Ağaç Ev",      Tone = "tree"   },
+        new { Value = "c-husbat",     Label = "Tekne Ev",     Tone = "canal"  },
+        new { Value = "c-torp",       Label = "Köy Evi",      Tone = "falu"   },
+        new { Value = "c-fyr",        Label = "Deniz Feneri", Tone = "light"  }
+    };
+
+    var knownIcon = icons.FirstOrDefault(i => string.Equals(i.Value, currentIcon, StringComparison.OrdinalIgnoreCase));
+    // Kayıtlı ikon listede yoksa kaybolmasın diye "Mevcut ikon" seçeneği olarak eklenir
+    var hasLegacyIcon = !string.IsNullOrWhiteSpace(currentIcon) && knownIcon == null;
+    var selectedIcon = knownIcon?.Value ?? currentIcon;
+    var selectedTone = knownIcon?.Tone ?? "neutral";
+    var selectedLabel = knownIcon?.Label ?? (hasLegacyIcon ? "Mevcut ikon" : "İkon seçilmedi");
+
+    var hasErrors = !ViewData.ModelState.IsValid;
+}
+@functions {
+    static bool IsSpriteIcon(string icon) =>
+        !string.IsNullOrWhiteSpace(icon) &&
+        System.Text.RegularExpressions.Regex.IsMatch(icon, "^(c|i)-[a-z0-9-]+$");
+}
+
+<!-- ── Sayfa: Kategori Düzenle (CreateCategory + CategoryList tasarım diliyle ortak) ── -->
+<style>
+    /* Başlık alanı — CategoryList ile aynı */
+    .cl-hero {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 26px 28px;
+        margin-bottom: 20px;
+        border: 1px solid var(--c-border);
+        border-radius: var(--radius-lg);
+        background: radial-gradient(120% 140% at 100% 0%, var(--c-primary-50) 0%, rgba(237,244,252,0) 55%), var(--c-surface);
+        box-shadow: var(--shadow-xs)
+    }
+
+        .cl-hero::after {
+            content: "";
+            position: absolute;
+            right: -40px;
+            bottom: -60px;
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,205,0,.16), rgba(255,205,0,0) 70%);
+            pointer-events: none
+        }
+
+        .cl-hero .breadcrumb {
+            margin-bottom: 10px
+        }
+
+        .cl-hero .page-title {
+            font-size: 27px
+        }
+
+    .cl-hero__main {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        min-width: 0
+    }
+
+    .cl-hero__glyph {
+        display: grid;
+        place-items: center;
+        width: 64px;
+        height: 64px;
+        border-radius: 18px;
+        flex: none;
+        font-size: 26px;
+        line-height: 1;
+        border: 4px solid var(--c-surface);
+        box-shadow: var(--shadow-sm)
+    }
+
+        .cl-hero__glyph .icon {
+            width: 28px;
+            height: 28px
+        }
+
+    .cl-hero__eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 24px;
+        padding: 0 10px;
+        margin-left: 4px;
+        border-radius: 999px;
+        background: var(--c-yellow-50);
+        color: #8A6A00;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0
+    }
+
+    .cl-hero__actions {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        gap: 10px;
+        flex: none
+    }
+
+    .cl-id {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 10px;
+        font-size: 12.5px;
+        color: var(--c-muted)
+    }
+
+        .cl-id .slug {
+            max-width: 260px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: middle
+        }
+
+    .cl-tone-neutral {
+        background: var(--c-gray-50);
+        color: var(--c-gray)
+    }
+
+    /* Form düzeni — CreateCategory ile aynı */
+    .create-grid {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) 340px;
+        gap: 20px;
+        align-items: start
+    }
+
+    .form-section {
+        padding: 22px;
+        border-top: 1px solid var(--c-border)
+    }
+
+    .form-section__head {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 18px
+    }
+
+    .form-section__step {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: var(--c-primary-50);
+        color: var(--c-primary);
+        font-size: 13px;
+        font-weight: 800;
+        flex: none
+    }
+
+    .form-section__title {
+        font-size: 15px;
+        font-weight: 700
+    }
+
+    .form-section__desc {
+        font-size: 13px;
+        color: var(--c-muted);
+        margin-top: 2px
+    }
+
+    .field__label .req {
+        color: var(--c-red);
+        margin-left: 2px
+    }
+
+    .field__row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px
+    }
+
+    .char-count {
+        font-size: 12px;
+        color: var(--c-faint);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap
+    }
+
+        .char-count.is-near {
+            color: var(--c-amber)
+        }
+
+    .field__error:empty {
+        display: none
+    }
+
+    .field__error {
+        display: flex;
+        align-items: center;
+        gap: 6px
+    }
+
+    .field.has-error .icon-picker {
+        outline: 1px solid var(--c-red);
+        outline-offset: 6px;
+        border-radius: var(--radius)
+    }
+
+    .field.has-error .input:focus {
+        box-shadow: 0 0 0 3px rgba(180,35,24,.15)
+    }
+
+    .field__changed {
+        display: none;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--c-amber)
+    }
+
+    .field.is-changed .field__changed {
+        display: inline
+    }
+
+    /* İkon seçici */
+    .icon-picker {
+        display: grid;
+        grid-template-columns: repeat(auto-fill,minmax(108px,1fr));
+        gap: 10px
+    }
+
+    .icon-option {
+        position: relative
+    }
+
+        .icon-option input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none
+        }
+
+    .icon-option__tile {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        padding: 16px 8px 12px;
+        border: 1px solid var(--c-border);
+        border-radius: var(--radius);
+        background: var(--c-surface);
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--c-text);
+        text-align: center;
+        cursor: pointer;
+        transition: border-color .15s,background .15s,box-shadow .15s
+    }
+
+        .icon-option__tile:hover {
+            border-color: #CBD5E1;
+            background: #FAFBFC
+        }
+
+    .icon-option__glyph {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        font-size: 20px;
+        line-height: 1;
+        overflow: hidden
+    }
+
+        .icon-option__glyph .icon {
+            width: 22px;
+            height: 22px
+        }
+
+    .icon-option__check {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--c-primary);
+        color: #fff;
+        opacity: 0;
+        transform: scale(.6);
+        transition: opacity .15s,transform .15s
+    }
+
+        .icon-option__check .icon {
+            width: 12px;
+            height: 12px;
+            stroke-width: 2.6
+        }
+
+    .icon-option__current {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        height: 18px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: var(--c-yellow-50);
+        color: #8A6A00;
+        font-size: 10.5px;
+        font-weight: 700;
+        line-height: 18px
+    }
+
+    .icon-option input:checked + .icon-option__tile {
+        border-color: var(--c-primary);
+        background: var(--c-primary-50);
+        box-shadow: var(--ring);
+        color: var(--c-ink)
+    }
+
+        .icon-option input:checked + .icon-option__tile .icon-option__check {
+            opacity: 1;
+            transform: none
+        }
+
+    .icon-option input:focus-visible + .icon-option__tile {
+        outline: 2px solid var(--c-primary);
+        outline-offset: 2px
+    }
+
+    .selected-icon-code {
+        margin-top: 12px;
+        font-size: 12.5px;
+        color: var(--c-muted)
+    }
+
+    /* Durum seçimi */
+    .status-hint {
+        display: flex;
+        gap: 10px;
+        margin-top: 12px;
+        padding: 12px 14px;
+        border-radius: var(--radius);
+        background: var(--c-bg);
+        font-size: 13px;
+        color: var(--c-text)
+    }
+
+        .status-hint .icon {
+            color: var(--c-muted);
+            margin-top: 1px
+        }
+
+    .segmented .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--c-faint)
+    }
+
+    .segmented input:checked + span .dot--on {
+        background: var(--c-green)
+    }
+
+    .segmented input:checked + span .dot--off {
+        background: var(--c-gray)
+    }
+
+    /* Önizleme */
+    .preview {
+        position: sticky;
+        top: calc(var(--navbar-h) + 20px);
+        display: grid;
+        gap: 16px
+    }
+
+    .preview__body {
+        padding: 0 22px 22px;
+        display: grid;
+        gap: 18px
+    }
+
+    .preview__label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 11.5px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        color: var(--c-faint);
+        margin-bottom: 8px
+    }
+
+    .preview__row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px;
+        border: 1px solid var(--c-border-soft);
+        border-radius: var(--radius);
+        background: #FAFCFF
+    }
+
+    .preview__row--muted {
+        background: var(--c-surface);
+        border-style: dashed
+    }
+
+        .preview__row--muted .category__name {
+            color: var(--c-muted)
+        }
+
+    .preview__name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap
+    }
+
+        .preview__name.is-placeholder {
+            color: var(--c-faint);
+            font-weight: 600
+        }
+
+    .preview .category__icon {
+        font-size: 20px;
+        line-height: 1;
+        overflow: hidden
+    }
+
+    .guest-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px
+    }
+
+    .guest-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 38px;
+        padding: 0 14px;
+        border: 1px solid var(--c-border);
+        border-radius: 999px;
+        background: var(--c-surface);
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--c-muted);
+        max-width: 100%
+    }
+
+        .guest-chip span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+    .guest-chip--active {
+        border-color: var(--c-ink);
+        color: var(--c-ink);
+        box-shadow: 0 0 0 1px var(--c-ink)
+    }
+
+    .guest-chips.is-hidden-on-site .guest-chip--active {
+        opacity: .45;
+        border-style: dashed;
+        box-shadow: none
+    }
+
+    .preview__note {
+        font-size: 12.5px;
+        color: var(--c-muted)
+    }
+
+    .changes {
+        padding: 18px 22px
+    }
+
+        .changes ul {
+            margin: 10px 0 0;
+            padding: 0;
+            list-style: none;
+            display: grid;
+            gap: 8px
+        }
+
+        .changes li {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--c-text)
+        }
+
+            .changes li b {
+                font-weight: 600;
+                color: var(--c-ink);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                max-width: 170px
+            }
+
+            .changes li.is-changed b {
+                color: var(--c-amber)
+            }
+
+    .changes__empty {
+        margin-top: 8px;
+        font-size: 13px;
+        color: var(--c-muted)
+    }
+
+    .form-footer-actions {
+        display: flex;
+        gap: 10px
+    }
+
+    .btn[disabled] {
+        opacity: .6;
+        pointer-events: none
+    }
+
+    @@media (max-width:1100px) {
+        .create-grid {
+            grid-template-columns: minmax(0,1fr)
+        }
+
+        .preview {
+            position: static
+        }
+    }
+
+    @@media (max-width:992px) {
+        .cl-hero {
+            flex-direction: column;
+            align-items: stretch
+        }
+
+        .cl-hero__actions .btn {
+            flex: 1
+        }
+    }
+
+    @@media (max-width:768px) {
+        .cl-hero {
+            padding: 20px 18px
+        }
+
+            .cl-hero .page-title {
+                font-size: 23px;
+                flex-wrap: wrap
+            }
+
+        .cl-hero__glyph {
+            width: 52px;
+            height: 52px;
+            border-radius: 15px
+        }
+
+        .form-section {
+            padding: 18px 16px
+        }
+
+        .icon-picker {
+            grid-template-columns: repeat(auto-fill,minmax(92px,1fr))
+        }
+
+        .card__footer {
+            flex-direction: column;
+            align-items: stretch
+        }
+
+        .form-footer-actions {
+            width: 100%;
+            flex-wrap: wrap
+        }
+
+            .form-footer-actions .btn {
+                flex: 1
+            }
+    }
+</style>
+
+<main class="admin__main" id="main">
+    <div class="container">
+
+        <!-- Sayfa başlığı -->
+        <section class="cl-hero">
+            <div class="cl-hero__main">
+                <span class="cl-hero__glyph @(knownIcon != null ? "tone-" + selectedTone : "cl-tone-neutral")" id="heroIcon" aria-hidden="true">
+                    @if (IsSpriteIcon(selectedIcon))
+                    {
+                        <svg class="icon"><use id="heroIconUse" href="#@selectedIcon" /></svg>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(selectedIcon))
+                    {
+                        <span>@selectedIcon</span>
+                    }
+                    else
+                    {
+                        <svg class="icon"><use href="#i-tag" /></svg>
+                    }
+                </span>
+                <div style="min-width:0">
+                    <ol class="breadcrumb">
+                        <li><a href="#">Gösterge Paneli</a></li>
+                        <li><a href="#">İlan Yönetimi</a></li>
+                        <li><a asp-action="CategoryList">Kategoriler</a></li>
+                        <li><span aria-current="page">Düzenle</span></li>
+                    </ol>
+                    <h1 class="page-title">
+                        Kategori Düzenle
+                        <span class="cl-hero__eyebrow"><svg class="icon icon-xs"><use href="#i-edit" /></svg>Düzenleme modu</span>
+                    </h1>
+                    <p class="page-subtitle">
+                        @if (!string.IsNullOrWhiteSpace(categoryName))
+                        {
+                            <span><b style="color:var(--c-ink)">@categoryName</b> kategorisinin adını, ikonunu ve yayın durumunu güncelleyin.</span>
+                        }
+                        else
+                        {
+                            <span>Kategorinin adını, ikonunu ve yayın durumunu güncelleyin.</span>
+                        }
+                    </p>
+                    @if (!string.IsNullOrWhiteSpace(categoryId))
+                    {
+                        <span class="cl-id">Kayıt No <code class="slug" title="@categoryId">@categoryId</code></span>
+                    }
+                </div>
+            </div>
+            <div class="cl-hero__actions">
+                <a asp-action="CategoryList" class="btn btn--secondary">
+                    <svg class="icon icon-sm"><use href="#i-chevron-left" /></svg>Listeye Dön
+                </a>
+            </div>
+        </section>
+
+        <form asp-action="UpdateCategory" method="post" id="categoryForm" novalidate>
+            <input type="hidden" asp-for="CategoryId" />
+
+            <div class="create-grid">
+
+                <!-- Sol: Form -->
+                <section class="card" aria-labelledby="formTitle">
+                    <div class="card__header">
+                        <h2 class="card__title" id="formTitle">Kategori Bilgileri</h2>
+                        <span class="badge badge--outline">Zorunlu alanlar <b style="color:var(--c-red)">*</b></span>
+                    </div>
+
+                    @if (hasErrors)
+                    {
+                        <div class="alert alert--danger" style="margin:0 22px 18px" role="alert">
+                            <svg class="icon"><use href="#i-alert" /></svg>
+                            <div>
+                                <b>Kategori güncellenemedi.</b>
+                                <div asp-validation-summary="All" style="margin-top:4px"></div>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- 1. Ad -->
+                    <div class="form-section">
+                        <div class="form-section__head">
+                            <span class="form-section__step">1</span>
+                            <div>
+                                <h3 class="form-section__title">Kategori adı</h3>
+                                <p class="form-section__desc">Misafirlerin göreceği ad. Kısa ve tanıdık olsun.</p>
+                            </div>
+                        </div>
+
+                        <div class="field" id="nameField">
+                            <div class="field__row">
+                                <label asp-for="CategoryName" class="field__label">Kategori Adı<span class="req">*</span> <span class="field__changed">· değişti</span></label>
+                                <span class="char-count" id="nameCount">0 / 50</span>
+                            </div>
+                            <input asp-for="CategoryName" class="input" maxlength="50" placeholder="Örn. Kır Evi, Dağ Kulübesi, Cam Kubbe" autocomplete="off" />
+                            <span class="field__hint">3–50 karakter arasında olmalıdır.</span>
+                            <span asp-validation-for="CategoryName" class="field__error" id="nameError"></span>
+                        </div>
+                    </div>
+
+                    <!-- 2. İkon -->
+                    <div class="form-section">
+                        <div class="form-section__head">
+                            <span class="form-section__step">2</span>
+                            <div>
+                                <h3 class="form-section__title">İkon</h3>
+                                <p class="form-section__desc">Liste, filtre ve ilan kartlarında kategoriyi temsil eder.</p>
+                            </div>
+                        </div>
+
+                        <div class="field" id="iconField">
+                            <span class="field__label" id="iconLabel">Kategori İkonu<span class="req">*</span> <span class="field__changed">· değişti</span></span>
+                            <div class="icon-picker" role="radiogroup" aria-labelledby="iconLabel">
+                                @foreach (var icon in icons)
+                                {
+                                    var isCurrent = icon.Value == selectedIcon;
+                                    <label class="icon-option">
+                                        <input type="radio" name="CategoryIcon" value="@icon.Value" data-tone="@icon.Tone" data-label="@icon.Label" checked="@isCurrent" />
+                                        <span class="icon-option__tile">
+                                            @if (isCurrent)
+                                            {
+                                                <span class="icon-option__current">Kayıtlı</span>
+                                            }
+                                            <span class="icon-option__check" aria-hidden="true"><svg class="icon"><use href="#i-check" /></svg></span>
+                                            <span class="icon-option__glyph tone-@icon.Tone"><svg class="icon"><use href="#@icon.Value" /></svg></span>
+                                            @icon.Label
+                                        </span>
+                                    </label>
+                                }
+
+                                @if (hasLegacyIcon)
+                                {
+                                    <label class="icon-option">
+                                        <input type="radio" name="CategoryIcon" value="@currentIcon" data-tone="neutral" data-label="Mevcut ikon" checked />
+                                        <span class="icon-option__tile">
+                                            <span class="icon-option__current">Kayıtlı</span>
+                                            <span class="icon-option__check" aria-hidden="true"><svg class="icon"><use href="#i-check" /></svg></span>
+                                            <span class="icon-option__glyph cl-tone-neutral">
+                                                @if (IsSpriteIcon(currentIcon))
+                                                {
+                                                    <svg class="icon"><use href="#@currentIcon" /></svg>
+                                                }
+                                                else
+                                                {
+                                                    <span>@currentIcon</span>
+                                                }
+                                            </span>
+                                            Mevcut ikon
+                                        </span>
+                                    </label>
+                                }
+                            </div>
+                            <p class="selected-icon-code">Kaydedilecek değer: <code class="slug" id="iconValue">@(string.IsNullOrWhiteSpace(selectedIcon) ? "—" : selectedIcon)</code></p>
+                            <span asp-validation-for="CategoryIcon" class="field__error" id="iconError"></span>
+                        </div>
+                    </div>
+
+                    <!-- 3. Durum -->
+                    <div class="form-section">
+                        <div class="form-section__head">
+                            <span class="form-section__step">3</span>
+                            <div>
+                                <h3 class="form-section__title">Yayın durumu</h3>
+                                <p class="form-section__desc">Pasif kategoriler panelde kalır ama misafir sitesinde listelenmez.</p>
+                            </div>
+                        </div>
+
+                        <div class="field" id="statusField">
+                            <span class="field__label" id="statusLabel">Durum <span class="field__changed">· değişti</span></span>
+                            <div class="segmented" role="radiogroup" aria-labelledby="statusLabel">
+                                <label>
+                                    <input type="radio" name="IsActive" value="true" checked="@isActive" />
+                                    <span><i class="dot dot--on"></i>Aktif</span>
+                                </label>
+                                <label>
+                                    <input type="radio" name="IsActive" value="false" checked="@(!isActive)" />
+                                    <span><i class="dot dot--off"></i>Pasif</span>
+                                </label>
+                            </div>
+                            <div class="status-hint">
+                                <svg class="icon icon-sm"><use href="#i-help" /></svg>
+                                <span id="statusHint">
+                                    @(isActive
+                                        ? "Kategori misafir sitesindeki filtrelerde görünmeye devam eder."
+                                        : "Kategori panelde kalır ancak misafir sitesinde gizlenir.")
+                                </span>
+                            </div>
+                            <span asp-validation-for="IsActive" class="field__error"></span>
+                        </div>
+                    </div>
+
+                    <div class="card__footer">
+                        <p class="field__hint" style="margin:0" id="footerHint">Kaydettikten sonra kategori listesine yönlendirilirsiniz.</p>
+                        <div class="form-footer-actions">
+                            <button type="button" class="btn btn--secondary" id="resetBtn" disabled>
+                                <svg class="icon icon-sm"><use href="#i-undo" /></svg>Geri Al
+                            </button>
+                            <a asp-action="CategoryList" class="btn btn--secondary" id="cancelBtn">Vazgeç</a>
+                            <button type="submit" class="btn btn--primary" id="submitBtn">
+                                <svg class="icon icon-sm"><use href="#i-check" /></svg><span>Güncelle</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Sağ: Canlı önizleme -->
+                <aside class="preview" aria-label="Önizleme">
+                    <section class="card">
+                        <div class="card__header">
+                            <h2 class="card__title">Canlı Önizleme</h2>
+                            <span class="badge badge--dot @(isActive ? "badge--success" : "badge--neutral")" id="previewBadge">@(isActive ? "Aktif" : "Pasif")</span>
+                        </div>
+                        <div class="preview__body">
+                            <div>
+                                <p class="preview__label">Admin listesi <span id="previewState" style="letter-spacing:0;text-transform:none;font-weight:600"></span></p>
+                                <div class="preview__row">
+                                    <div class="category" style="min-width:0">
+                                        <span class="category__icon @(knownIcon != null ? "tone-" + selectedTone : "cl-tone-neutral")" id="previewIcon">
+                                            @if (IsSpriteIcon(selectedIcon))
+                                            {
+                                                <svg class="icon"><use id="previewIconUse" href="#@selectedIcon" /></svg>
+                                            }
+                                            else if (!string.IsNullOrWhiteSpace(selectedIcon))
+                                            {
+                                                <span>@selectedIcon</span>
+                                            }
+                                            else
+                                            {
+                                                <svg class="icon"><use href="#i-tag" /></svg>
+                                            }
+                                        </span>
+                                        <div style="min-width:0">
+                                            <span class="category__name preview__name" id="previewName">@(string.IsNullOrWhiteSpace(categoryName) ? "Kategori adı" : categoryName)</span>
+                                            <span class="category__sv" id="previewIconLabel">@selectedLabel</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div>
+                                <p class="preview__label">Misafir sitesi filtresi</p>
+                                <div class="guest-chips @(isActive ? "" : "is-hidden-on-site")" id="guestChips">
+                                    <span class="guest-chip guest-chip--active">
+                                        <span id="chipIcon" style="display:inline-grid;place-items:center">
+                                            @if (IsSpriteIcon(selectedIcon))
+                                            {
+                                                <svg class="icon icon-sm"><use href="#@selectedIcon" /></svg>
+                                            }
+                                            else if (!string.IsNullOrWhiteSpace(selectedIcon))
+                                            {
+                                                <span>@selectedIcon</span>
+                                            }
+                                            else
+                                            {
+                                                <svg class="icon icon-sm"><use href="#i-tag" /></svg>
+                                            }
+                                        </span>
+                                        <span id="chipName">@(string.IsNullOrWhiteSpace(categoryName) ? "Kategori adı" : categoryName)</span>
+                                    </span>
+                                </div>
+                                <p class="preview__note" id="chipNote" style="margin-top:8px">@(isActive ? "Misafirler bu filtreyi görecek." : "Pasif olduğu için misafirlere gösterilmeyecek.")</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="card changes" aria-live="polite">
+                        <h2 class="card__title" style="font-size:14.5px">Değişiklik Özeti</h2>
+                        <p class="changes__empty" id="changesEmpty">Henüz bir değişiklik yapmadınız.</p>
+                        <ul id="changesList" hidden>
+                            <li id="chgName"><span>Ad</span><b></b></li>
+                            <li id="chgIcon"><span>İkon</span><b></b></li>
+                            <li id="chgStatus"><span>Durum</span><b></b></li>
+                        </ul>
+                    </section>
+                </aside>
+            </div>
+        </form>
+
+    </div>
+</main>
+
+<script>
+    (() => {
+        "use strict";
+
+        const el = (id) => document.getElementById(id);
+        const form = el("categoryForm");
+        if (!form) return;
+
+        const nameInput = el("CategoryName");
+        const nameField = el("nameField");
+        const nameError = el("nameError");
+        const nameCount = el("nameCount");
+        const iconField = el("iconField");
+        const iconError = el("iconError");
+        const statusField = el("statusField");
+        const submitBtn = el("submitBtn");
+        const resetBtn = el("resetBtn");
+        const MIN = 3, MAX = 50;
+        const PLACEHOLDER = "Kategori adı";
+
+        const checkedIcon = () => form.querySelector('input[name="CategoryIcon"]:checked');
+        const isActive = () => form.querySelector('input[name="IsActive"]:checked')?.value === "true";
+
+        /* Sayfa açıldığındaki (Model'den gelen) değerler — değişiklik takibi için */
+        const initial = {
+            name: nameInput.value,
+            icon: checkedIcon()?.value || "",
+            iconLabel: checkedIcon()?.dataset.label || "—",
+            active: isActive()
+        };
+
+        /* İkon kutusunu (svg sprite veya metin) güvenli şekilde yeniden çizer */
+        const SVG_NS = "http://www.w3.org/2000/svg";
+        const isSprite = (v) => /^(c|i)-[a-z0-9-]+$/.test(v);
+        function renderGlyph(host, value, small) {
+            host.replaceChildren();
+            if (value && !isSprite(value)) {
+                const s = document.createElement("span");
+                s.textContent = value;            // metin olarak — HTML yorumlanmaz
+                host.appendChild(s);
+                return;
+            }
+            const svg = document.createElementNS(SVG_NS, "svg");
+            svg.setAttribute("class", small ? "icon icon-sm" : "icon");
+            const use = document.createElementNS(SVG_NS, "use");
+            use.setAttribute("href", `#${value || "i-tag"}`);
+            svg.appendChild(use);
+            host.appendChild(svg);
+        }
+        const toneClass = (tone) => (tone && tone !== "neutral") ? `tone-${tone}` : "cl-tone-neutral";
+
+        /* Doğrulama (UpdateCategoryDto kurallarıyla aynı: zorunlu, 3–50 karakter) */
+        function nameMessage() {
+            const v = nameInput.value.trim();
+            if (!v) return "Kategori Adı Zorunludur.";
+            if (v.length < MIN || v.length > MAX) return "Kategori Adı 3-50 karakter arasında olmalıdır.";
+            return "";
+        }
+        function showNameError(msg) {
+            nameField.classList.toggle("has-error", !!msg);
+            nameError.textContent = msg;
+            nameInput.setAttribute("aria-invalid", msg ? "true" : "false");
+        }
+
+        /* Ad → önizleme + sayaç */
+        let nameTouched = false;
+        function syncName() {
+            const value = nameInput.value.trim();
+            ["previewName", "chipName"].forEach((id) => { el(id).textContent = value || PLACEHOLDER; });
+            el("previewName").classList.toggle("is-placeholder", !value);
+            nameCount.textContent = `${nameInput.value.length} / ${MAX}`;
+            nameCount.classList.toggle("is-near", nameInput.value.length >= MAX - 10);
+            if (nameTouched || nameField.classList.contains("has-error")) showNameError(nameMessage());
+        }
+
+        /* İkon → önizleme */
+        function syncIcon() {
+            const c = checkedIcon();
+            if (!c) return;
+            const tone = toneClass(c.dataset.tone);
+            el("previewIcon").className = `category__icon ${tone}`;
+            el("heroIcon").className = `cl-hero__glyph ${tone}`;
+            renderGlyph(el("previewIcon"), c.value);
+            renderGlyph(el("heroIcon"), c.value);
+            renderGlyph(el("chipIcon"), c.value, true);
+            el("previewIconLabel").textContent = c.dataset.label;
+            el("iconValue").textContent = c.value;
+            iconField.classList.remove("has-error");
+            iconError.textContent = "";
+        }
+
+        /* Durum → rozet + açıklamalar */
+        function syncStatus() {
+            const active = isActive();
+            const badge = el("previewBadge");
+            badge.textContent = active ? "Aktif" : "Pasif";
+            badge.classList.toggle("badge--success", active);
+            badge.classList.toggle("badge--neutral", !active);
+            el("guestChips").classList.toggle("is-hidden-on-site", !active);
+            el("chipNote").textContent = active ? "Misafirler bu filtreyi görecek." : "Pasif olduğu için misafirlere gösterilmeyecek.";
+            el("statusHint").textContent = active
+                ? "Kategori misafir sitesindeki filtrelerde görünmeye devam eder."
+                : "Kategori panelde kalır ancak misafir sitesinde gizlenir.";
+        }
+
+        /* Değişiklik takibi */
+        let dirty = false;
+        function syncChanges() {
+            const c = checkedIcon();
+            const nameChanged = nameInput.value.trim() !== initial.name.trim();
+            const iconChanged = (c?.value || "") !== initial.icon;
+            const statusChanged = isActive() !== initial.active;
+            dirty = nameChanged || iconChanged || statusChanged;
+
+            nameField.classList.toggle("is-changed", nameChanged);
+            iconField.classList.toggle("is-changed", iconChanged);
+            statusField.classList.toggle("is-changed", statusChanged);
+
+            const row = (id, changed, text) => {
+                const li = el(id);
+                li.hidden = !changed;
+                li.classList.toggle("is-changed", changed);
+                li.querySelector("b").textContent = text;
+                li.querySelector("b").title = text;
+            };
+            row("chgName", nameChanged, `${initial.name || "—"} → ${nameInput.value.trim() || "—"}`);
+            row("chgIcon", iconChanged, `${initial.iconLabel} → ${c?.dataset.label || "—"}`);
+            row("chgStatus", statusChanged, `${initial.active ? "Aktif" : "Pasif"} → ${isActive() ? "Aktif" : "Pasif"}`);
+
+            el("changesList").hidden = !dirty;
+            el("changesEmpty").hidden = dirty;
+            el("previewState").textContent = dirty ? "· kaydedilmedi" : "";
+            resetBtn.disabled = !dirty;
+            el("footerHint").textContent = dirty
+                ? "Kaydedilmemiş değişiklikleriniz var."
+                : "Kaydettikten sonra kategori listesine yönlendirilirsiniz.";
+        }
+
+        nameInput.addEventListener("input", () => { syncName(); syncChanges(); });
+        nameInput.addEventListener("blur", () => { nameTouched = true; showNameError(nameMessage()); });
+        form.addEventListener("change", (e) => {
+            if (e.target.name === "CategoryIcon") syncIcon();
+            if (e.target.name === "IsActive") syncStatus();
+            syncChanges();
+        });
+
+        /* Geri al: formu sayfa açılışındaki değerlere döndürür */
+        resetBtn.addEventListener("click", () => {
+            form.reset();
+            nameTouched = false;
+            showNameError("");
+            syncName(); syncIcon(); syncStatus(); syncChanges();
+            nameInput.focus();
+        });
+
+        /* Kaydedilmemiş değişiklik varken sayfadan çıkışta uyar */
+        let submitting = false;
+        window.addEventListener("beforeunload", (e) => {
+            if (dirty && !submitting) { e.preventDefault(); e.returnValue = ""; }
+        });
+        el("cancelBtn").addEventListener("click", (e) => {
+            if (dirty && !window.confirm("Kaydedilmemiş değişiklikleriniz kaybolacak. Çıkmak istediğinize emin misiniz?")) {
+                e.preventDefault();
+                return;
+            }
+            submitting = true; // onaylandıysa beforeunload tekrar sormasın
+        });
+
+        /* Gönderim öncesi istemci doğrulaması (sunucu doğrulaması yine çalışır) */
+        form.addEventListener("submit", (e) => {
+            let firstInvalid = null;
+            const msg = nameMessage();
+            showNameError(msg);
+            if (msg) firstInvalid = nameInput;
+
+            if (!checkedIcon()) {
+                iconField.classList.add("has-error");
+                iconError.textContent = "Kategori İkonu Zorunludur.";
+                firstInvalid ??= form.querySelector('input[name="CategoryIcon"]');
+            }
+
+            if (firstInvalid) {
+                e.preventDefault();
+                firstInvalid.focus();
+                return;
+            }
+
+            submitting = true;
+            submitBtn.disabled = true;
+            submitBtn.querySelector("span").textContent = "Güncelleniyor…";
+        });
+
+        /* Sunucudan hata ile dönüldüyse alanları işaretle */
+        if (nameError.textContent.trim()) nameField.classList.add("has-error");
+        if (iconError.textContent.trim()) iconField.classList.add("has-error");
+
+        syncName();
+        syncStatus();
+        syncChanges();
+    })();
+</script>

@@ -1,0 +1,965 @@
+@model List<MYAcademy_StayHolmProject.Dtos.CategoryDtos.ResultCategoryDto>
+@{
+    ViewData["Title"] = "Kategori Listesi";
+    Layout = "~/Views/Shared/AdminLayout/Index.cshtml";
+
+    // Tüm sayılar yalnızca Model üzerinden hesaplanır
+    var categories = Model ?? new List<MYAcademy_StayHolmProject.Dtos.CategoryDtos.ResultCategoryDto>();
+    var totalCount = categories.Count;
+    var activeCount = categories.Count(x => x.IsActive);
+    var passiveCount = totalCount - activeCount;
+    var activeRate = totalCount > 0 ? (int)Math.Round(activeCount * 100.0 / totalCount) : 0;
+
+    // CreateCategory sayfasındaki ikon değerleri (SVG symbol id) → görünen ad + renk tonu
+    var iconMeta = new Dictionary<string, (string Label, string Tone)>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["c-stuga"] = ("Kır Evi", "forest"),
+        ["c-fjallstuga"] = ("Dağ Kulübesi", "fjall"),
+        ["c-skargard"] = ("Takımada", "sea"),
+        ["c-lagenhet"] = ("Daire", "city"),
+        ["c-herrgard"] = ("Malikâne", "manor"),
+        ["c-glaskupol"] = ("Cam Kubbe", "aurora"),
+        ["c-tradhus"] = ("Ağaç Ev", "tree"),
+        ["c-husbat"] = ("Tekne Ev", "canal"),
+        ["c-torp"] = ("Köy Evi", "falu"),
+        ["c-fyr"] = ("Deniz Feneri", "light")
+    };
+
+    var successMessage = TempData["Success"] as string;
+    var errorMessage = TempData["Error"] as string;
+}
+@functions {
+    // Yalnızca sprite'taki sembol formatına uyan değerler <use href="#..."> ile çizilir
+    static bool IsSpriteIcon(string icon) =>
+        !string.IsNullOrWhiteSpace(icon) &&
+        System.Text.RegularExpressions.Regex.IsMatch(icon, "^(c|i)-[a-z0-9-]+$");
+}
+
+<!-- ── Sayfa: Kategori Listesi (istersen admin.css'e "7c. SAYFA: KATEGORİ LİSTESİ" olarak taşıyabilirsin) ── -->
+<style>
+    /* Başlık alanı */
+    .cl-hero {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 26px 28px;
+        margin-bottom: 20px;
+        border: 1px solid var(--c-border);
+        border-radius: var(--radius-lg);
+        background: radial-gradient(120% 140% at 100% 0%, var(--c-primary-50) 0%, rgba(237,244,252,0) 55%), var(--c-surface);
+        box-shadow: var(--shadow-xs)
+    }
+
+        .cl-hero::after {
+            content: "";
+            position: absolute;
+            right: -40px;
+            bottom: -60px;
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,205,0,.16), rgba(255,205,0,0) 70%);
+            pointer-events: none
+        }
+
+        .cl-hero .breadcrumb {
+            margin-bottom: 10px
+        }
+
+        .cl-hero .page-title {
+            font-size: 27px
+        }
+
+    .cl-hero__eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 24px;
+        padding: 0 10px;
+        margin-left: 4px;
+        border-radius: 999px;
+        background: var(--c-yellow-50);
+        color: #8A6A00;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0
+    }
+
+    .cl-hero__actions {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        gap: 10px;
+        flex: none
+    }
+
+    /* İstatistik kartları */
+    .cl-stat {
+        position: relative;
+        overflow: hidden;
+        transition: border-color .15s, box-shadow .15s, transform .15s
+    }
+
+        .cl-stat:hover {
+            border-color: #D5DDE8;
+            box-shadow: var(--shadow-sm);
+            transform: translateY(-1px)
+        }
+
+    .cl-stat__body {
+        min-width: 0;
+        flex: 1
+    }
+
+    .cl-stat__note {
+        display: block;
+        margin-top: 2px;
+        font-size: 12px;
+        color: var(--c-faint);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis
+    }
+
+    .cl-progress {
+        height: 6px;
+        margin-top: 8px;
+        border-radius: 999px;
+        background: var(--c-bg);
+        overflow: hidden
+    }
+
+    .cl-progress__bar {
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, var(--c-green), #2FB36A)
+    }
+
+    /* Araç çubuğu */
+    .cl-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        padding: 0 22px 18px
+    }
+
+    .cl-search {
+        position: relative;
+        flex: 1 1 260px;
+        max-width: 380px
+    }
+
+        .cl-search > .icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--c-faint);
+            pointer-events: none
+        }
+
+        .cl-search .input {
+            padding-left: 38px;
+            padding-right: 38px;
+            background: var(--c-bg);
+            border-color: transparent
+        }
+
+            .cl-search .input:focus {
+                background: var(--c-surface);
+                border-color: var(--c-primary)
+            }
+
+            .cl-search .input::-webkit-search-cancel-button {
+                display: none
+            }
+
+    .cl-search__clear {
+        position: absolute;
+        right: 6px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        color: var(--c-muted)
+    }
+
+        .cl-search__clear:hover {
+            background: var(--c-hover);
+            color: var(--c-ink)
+        }
+
+    .cl-segmented em {
+        font-style: normal;
+        display: inline-grid;
+        place-items: center;
+        min-width: 22px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: var(--c-gray-50);
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--c-muted)
+    }
+
+    .cl-segmented input:checked + span em {
+        background: var(--c-primary-50);
+        color: var(--c-primary)
+    }
+
+    .cl-meta {
+        margin-left: auto;
+        font-size: 13px;
+        color: var(--c-muted);
+        white-space: nowrap
+    }
+
+        .cl-meta b {
+            color: var(--c-ink)
+        }
+
+    /* Tablo */
+    .cl-table {
+        min-width: 720px
+    }
+
+        .cl-table th:first-child, .cl-table td:first-child {
+            width: 56px;
+            color: var(--c-faint);
+            font-weight: 600
+        }
+
+        .cl-table td {
+            padding-top: 16px;
+            padding-bottom: 16px
+        }
+
+        .cl-table .cl-col-status {
+            width: 140px
+        }
+
+        .cl-table .cl-col-actions {
+            width: 210px
+        }
+
+    .cl-category {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0
+    }
+
+    .cl-category__icon {
+        display: grid;
+        place-items: center;
+        width: 46px;
+        height: 46px;
+        border-radius: 14px;
+        flex: none;
+        overflow: hidden;
+        font-size: 20px;
+        line-height: 1;
+        box-shadow: inset 0 0 0 1px rgba(15,27,45,.04)
+    }
+
+        .cl-category__icon .icon {
+            width: 22px;
+            height: 22px
+        }
+
+    .cl-category__text {
+        min-width: 0
+    }
+
+    .cl-category__name {
+        display: block;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: var(--c-ink);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 360px
+    }
+
+    .cl-category__sub {
+        display: block;
+        font-size: 12.5px;
+        color: var(--c-muted)
+    }
+
+    .cl-tone-neutral {
+        background: var(--c-gray-50);
+        color: var(--c-gray)
+    }
+
+    .cl-code {
+        display: inline-block;
+        max-width: 180px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: middle
+    }
+
+    .cl-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px
+    }
+
+        .cl-actions form {
+            margin: 0
+        }
+
+    .cl-act {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--c-border);
+        background: var(--c-surface);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--c-text);
+        white-space: nowrap;
+        transition: background .15s, border-color .15s, color .15s
+    }
+
+        .cl-act:hover {
+            border-color: var(--c-primary-100);
+            background: var(--c-primary-50);
+            color: var(--c-primary)
+        }
+
+    .cl-act--danger:hover {
+        border-color: #F6CFCB;
+        background: var(--c-red-50);
+        color: var(--c-red)
+    }
+
+    .cl-act[disabled] {
+        opacity: .6;
+        pointer-events: none
+    }
+
+    .cl-noresult td {
+        padding: 48px 20px !important;
+        text-align: center;
+        color: var(--c-muted)
+    }
+
+    .cl-noresult b {
+        display: block;
+        margin: 10px 0 4px;
+        font-size: 15px;
+        color: var(--c-ink)
+    }
+
+    .cl-noresult__icon {
+        display: inline-grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--c-bg);
+        color: var(--c-faint)
+    }
+
+    /* Boş liste durumu */
+    .cl-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 64px 24px 72px
+    }
+
+    .cl-empty__art {
+        position: relative;
+        width: 168px;
+        height: 120px;
+        margin-bottom: 22px
+    }
+
+        .cl-empty__art span {
+            position: absolute;
+            display: grid;
+            place-items: center;
+            border-radius: 18px;
+            box-shadow: var(--shadow-sm)
+        }
+
+            .cl-empty__art span .icon {
+                width: 26px;
+                height: 26px
+            }
+
+    .cl-empty__a {
+        width: 64px;
+        height: 64px;
+        left: 0;
+        top: 30px;
+        transform: rotate(-8deg)
+    }
+
+    .cl-empty__b {
+        width: 80px;
+        height: 80px;
+        left: 44px;
+        top: 8px;
+        z-index: 1;
+        border: 4px solid var(--c-surface)
+    }
+
+        .cl-empty__b .icon {
+            width: 32px !important;
+            height: 32px !important
+        }
+
+    .cl-empty__c {
+        width: 64px;
+        height: 64px;
+        right: 0;
+        top: 34px;
+        transform: rotate(8deg)
+    }
+
+    .cl-empty h2 {
+        font-size: 19px;
+        font-weight: 800
+    }
+
+    .cl-empty p {
+        max-width: 46ch;
+        margin: 8px 0 22px;
+        color: var(--c-muted)
+    }
+
+    /* Bildirim (TempData) */
+    .cl-toast {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        max-width: min(420px, calc(100% - 32px));
+        padding: 12px 16px;
+        border-radius: var(--radius);
+        background: var(--c-ink);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 500;
+        box-shadow: var(--shadow-lg);
+        animation: cl-toast-in .25s ease;
+        transition: opacity .25s, transform .25s
+    }
+
+        .cl-toast .icon {
+            color: var(--c-yellow)
+        }
+
+    .cl-toast--error {
+        background: var(--c-red)
+    }
+
+        .cl-toast--error .icon {
+            color: #fff
+        }
+
+    .cl-toast.is-hiding {
+        opacity: 0;
+        transform: translateY(8px)
+    }
+
+    @@keyframes cl-toast-in {
+        from {
+            opacity: 0;
+            transform: translateY(8px)
+        }
+
+        to {
+            opacity: 1;
+            transform: none
+        }
+    }
+
+    /* Responsive */
+    @@media (max-width:992px) {
+        .cl-hero {
+            flex-direction: column;
+            align-items: stretch
+        }
+
+        .cl-hero__actions .btn {
+            flex: 1
+        }
+    }
+
+    @@media (max-width:768px) {
+        .cl-hero {
+            padding: 20px 18px
+        }
+
+            .cl-hero .page-title {
+                font-size: 23px;
+                flex-wrap: wrap
+            }
+
+        .cl-toolbar {
+            padding: 0 16px 16px
+        }
+
+        .cl-search {
+            flex-basis: 100%;
+            max-width: none
+        }
+
+        .cl-segmented {
+            width: 100%
+        }
+
+            .cl-segmented label {
+                flex: 1
+            }
+
+            .cl-segmented span {
+                width: 100%;
+                justify-content: center;
+                padding: 0 8px
+            }
+
+        .cl-meta {
+            width: 100%;
+            margin-left: 0
+        }
+
+        /* Tablo → kart listesi */
+        .cl-wrap {
+            overflow: visible
+        }
+
+        .cl-table {
+            min-width: 0
+        }
+
+            .cl-table thead {
+                display: none
+            }
+
+            .cl-table tbody {
+                display: grid;
+                gap: 10px;
+                padding: 12px
+            }
+
+            .cl-table tr[data-row] {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 12px;
+                padding: 14px;
+                border: 1px solid var(--c-border);
+                border-radius: var(--radius);
+                background: var(--c-surface)
+            }
+
+            .cl-table tr[data-row] td {
+                padding: 0 !important;
+                border: 0;
+                width: auto !important
+            }
+
+            .cl-table .cl-col-index, .cl-table .cl-col-code {
+                display: none
+            }
+
+            .cl-table .cl-col-cat {
+                flex: 1;
+                min-width: 0
+            }
+
+        .cl-category__name {
+            max-width: 100%
+        }
+
+        .cl-table .cl-col-actions {
+            flex-basis: 100%;
+            padding-top: 12px !important;
+            border-top: 1px solid var(--c-border-soft) !important
+        }
+
+        .cl-actions {
+            justify-content: stretch
+        }
+
+            .cl-actions > *, .cl-actions form .cl-act {
+                flex: 1;
+                justify-content: center;
+                width: 100%
+            }
+
+        .cl-noresult {
+            display: block
+        }
+
+            .cl-noresult td {
+                display: block;
+                border: 0
+            }
+
+        .cl-toast {
+            left: 16px;
+            right: 16px;
+            bottom: 16px;
+            max-width: none
+        }
+    }
+</style>
+
+<main class="admin__main" id="main">
+    <div class="container" id="clPage">
+
+        <!-- Sayfa başlığı -->
+        <section class="cl-hero">
+            <div style="position:relative;z-index:1;min-width:0">
+                <ol class="breadcrumb">
+                    <li><a href="#">Gösterge Paneli</a></li>
+                    <li><a href="#">İlan Yönetimi</a></li>
+                    <li><span aria-current="page">Kategoriler</span></li>
+                </ol>
+                <h1 class="page-title">
+                    Kategori Yönetimi
+                    <span class="cl-hero__eyebrow"><svg class="icon icon-xs"><use href="#i-tag" /></svg>@totalCount kategori</span>
+                </h1>
+                <p class="page-subtitle">Misafirlerin konaklama ararken kullandığı kategorileri yönetin; aktif kategoriler sitedeki filtrelerde görünür.</p>
+            </div>
+            <div class="cl-hero__actions">
+                <a asp-action="CreateCategory" class="btn btn--primary">
+                    <svg class="icon icon-sm"><use href="#i-plus" /></svg>Yeni Kategori Ekle
+                </a>
+            </div>
+        </section>
+
+        <!-- İstatistikler -->
+        <section class="stats" aria-label="Kategori istatistikleri">
+            <article class="stat cl-stat">
+                <span class="stat__icon stat__icon--blue"><svg class="icon"><use href="#i-layers" /></svg></span>
+                <div class="cl-stat__body">
+                    <p class="stat__label">Toplam Kategori</p>
+                    <p class="stat__value">@totalCount</p>
+                    <span class="cl-stat__note">Sistemde kayıtlı tüm kategoriler</span>
+                </div>
+            </article>
+            <article class="stat cl-stat">
+                <span class="stat__icon stat__icon--green"><svg class="icon"><use href="#i-check-circle" /></svg></span>
+                <div class="cl-stat__body">
+                    <p class="stat__label">Aktif Kategori</p>
+                    <p class="stat__value">@activeCount</p>
+                    <span class="cl-stat__note">Misafir sitesinde listeleniyor</span>
+                </div>
+            </article>
+            <article class="stat cl-stat">
+                <span class="stat__icon stat__icon--gray"><svg class="icon"><use href="#i-alert" /></svg></span>
+                <div class="cl-stat__body">
+                    <p class="stat__label">Pasif Kategori</p>
+                    <p class="stat__value">@passiveCount</p>
+                    <span class="cl-stat__note">Misafirlerden gizlenmiş</span>
+                </div>
+            </article>
+            <article class="stat cl-stat">
+                <span class="stat__icon stat__icon--yellow"><svg class="icon"><use href="#i-chart" /></svg></span>
+                <div class="cl-stat__body">
+                    <p class="stat__label">Aktiflik Oranı</p>
+                    <p class="stat__value">%@(activeRate)</p>
+                    <div class="cl-progress" role="progressbar" aria-label="Aktiflik oranı" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@activeRate">
+                        <div class="cl-progress__bar" style="width:@(activeRate)%"></div>
+                    </div>
+                </div>
+            </article>
+        </section>
+
+        <!-- Liste -->
+        <section class="card" aria-labelledby="clListTitle">
+            <div class="card__header">
+                <div>
+                    <h2 class="card__title" id="clListTitle">Kategori Listesi</h2>
+                    <p class="field__hint" style="margin-top:2px">Kategorileri arayın, duruma göre filtreleyin, düzenleyin veya silin.</p>
+                </div>
+                <span class="count-pill" title="Toplam kategori">@totalCount</span>
+            </div>
+
+            @if (totalCount == 0)
+            {
+                <!-- Boş durum -->
+                <div class="cl-empty" style="border-top:1px solid var(--c-border)">
+                    <div class="cl-empty__art" aria-hidden="true">
+                        <span class="cl-empty__a tone-sea"><svg class="icon"><use href="#c-skargard" /></svg></span>
+                        <span class="cl-empty__b tone-forest"><svg class="icon"><use href="#c-stuga" /></svg></span>
+                        <span class="cl-empty__c tone-light"><svg class="icon"><use href="#c-fyr" /></svg></span>
+                    </div>
+                    <h2>Henüz kategori eklenmedi</h2>
+                    <p>Kır evi, dağ kulübesi, takımada evi gibi konaklama türlerini kategori olarak ekleyin. Misafirler aramalarını bu kategorilerle filtreleyebilecek.</p>
+                    <a asp-action="CreateCategory" class="btn btn--primary">
+                        <svg class="icon icon-sm"><use href="#i-plus" /></svg>İlk Kategoriyi Oluştur
+                    </a>
+                </div>
+            }
+            else
+            {
+                <!-- Araç çubuğu -->
+                <div class="cl-toolbar">
+                    <div class="cl-search">
+                        <svg class="icon icon-sm"><use href="#i-search" /></svg>
+                        <label for="clSearch" class="sr-only">Kategori ara</label>
+                        <input type="search" id="clSearch" class="input" placeholder="Kategori adı veya ikon ara…" autocomplete="off" />
+                        <button type="button" class="cl-search__clear" id="clSearchClear" aria-label="Aramayı temizle" hidden>
+                            <svg class="icon icon-sm"><use href="#i-x" /></svg>
+                        </button>
+                    </div>
+
+                    <div class="segmented cl-segmented" role="radiogroup" aria-label="Duruma göre filtrele">
+                        <label>
+                            <input type="radio" name="clStatus" value="" checked />
+                            <span>Tümü <em>@totalCount</em></span>
+                        </label>
+                        <label>
+                            <input type="radio" name="clStatus" value="active" />
+                            <span>Aktif <em>@activeCount</em></span>
+                        </label>
+                        <label>
+                            <input type="radio" name="clStatus" value="passive" />
+                            <span>Pasif <em>@passiveCount</em></span>
+                        </label>
+                    </div>
+
+                    <p class="cl-meta" id="clMeta" aria-live="polite"><b>@totalCount</b> kategori gösteriliyor</p>
+                </div>
+
+                <div class="table-wrap cl-wrap">
+                    <table class="table cl-table">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="cl-col-index">#</th>
+                                <th scope="col">Kategori</th>
+                                <th scope="col" class="cl-col-code">İkon Değeri</th>
+                                <th scope="col" class="cl-col-status">Durum</th>
+                                <th scope="col" class="cl-col-actions text-right">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clRows">
+                            @for (var i = 0; i < categories.Count; i++)
+                            {
+                                var item = categories[i];
+                                var icon = item.CategoryIcon?.Trim() ?? string.Empty;
+                                var hasMeta = iconMeta.TryGetValue(icon, out var meta);
+                                var tone = hasMeta ? "tone-" + meta.Tone : "cl-tone-neutral";
+                                var iconLabel = hasMeta ? meta.Label : (string.IsNullOrWhiteSpace(icon) ? "İkon atanmamış" : "Özel ikon");
+                                var name = string.IsNullOrWhiteSpace(item.CategoryName) ? "(Adsız kategori)" : item.CategoryName;
+
+                                <tr data-row data-name="@name" data-icon="@icon @iconLabel" data-status="@(item.IsActive ? "active" : "passive")">
+                                    <td class="cl-col-index num">@(i + 1)</td>
+                                    <td class="cl-col-cat">
+                                        <div class="cl-category">
+                                            <span class="cl-category__icon @tone" aria-hidden="true">
+                                                @if (IsSpriteIcon(icon))
+                                                {
+                                                    <svg class="icon"><use href="#@icon" /></svg>
+                                                }
+                                                else if (!string.IsNullOrWhiteSpace(icon))
+                                                {
+                                                    @* Sprite dışı değerler (ör. emoji) metin olarak, HTML-encode edilerek gösterilir *@
+                                                    <span>@icon</span>
+                                                }
+                                                else
+                                                {
+                                                    <svg class="icon"><use href="#i-tag" /></svg>
+                                                }
+                                            </span>
+                                            <div class="cl-category__text">
+                                                <span class="cl-category__name" title="@name">@name</span>
+                                                <span class="cl-category__sub">@iconLabel</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="cl-col-code">
+                                        @if (string.IsNullOrWhiteSpace(icon))
+                                        {
+                                            <span class="field__hint">—</span>
+                                        }
+                                        else
+                                        {
+                                            <code class="slug cl-code" title="@icon">@icon</code>
+                                        }
+                                    </td>
+                                    <td class="cl-col-status">
+                                        @if (item.IsActive)
+                                        {
+                                            <span class="badge badge--dot badge--success">Aktif</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge--dot badge--neutral">Pasif</span>
+                                        }
+                                    </td>
+                                    <td class="cl-col-actions text-right">
+                                        <div class="cl-actions">
+                                            <a asp-action="UpdateCategory" asp-route-id="@item.CategoryId" class="cl-act" title="Düzenle">
+                                                <svg class="icon icon-sm"><use href="#i-edit" /></svg>Düzenle
+                                            </a>
+                                            <form asp-action="DeleteCategory" asp-route-id="@item.CategoryId" method="post" class="cl-delete-form" data-name="@name">
+                                                <button type="submit" class="cl-act cl-act--danger" title="Sil">
+                                                    <svg class="icon icon-sm"><use href="#i-trash" /></svg>Sil
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+
+                            <tr class="cl-noresult" id="clNoResult" hidden>
+                                <td colspan="5">
+                                    <span class="cl-noresult__icon"><svg class="icon"><use href="#i-search" /></svg></span>
+                                    <b>Eşleşen kategori bulunamadı</b>
+                                    <span>Farklı bir arama deneyin veya filtreleri temizleyin.</span>
+                                    <div style="margin-top:14px">
+                                        <button type="button" class="btn btn--secondary btn--sm" id="clReset">
+                                            <svg class="icon icon-sm"><use href="#i-undo" /></svg>Filtreleri Temizle
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card__footer">
+                    <p class="cl-meta" style="margin:0" id="clFooterMeta">Toplam <b>@totalCount</b> kategori · <b>@activeCount</b> aktif · <b>@passiveCount</b> pasif</p>
+                    <a asp-action="CreateCategory" class="btn btn--secondary btn--sm">
+                        <svg class="icon icon-sm"><use href="#i-plus" /></svg>Kategori Ekle
+                    </a>
+                </div>
+            }
+        </section>
+
+    </div>
+</main>
+
+@if (!string.IsNullOrWhiteSpace(successMessage) || !string.IsNullOrWhiteSpace(errorMessage))
+{
+    <!-- Bildirim: Controller'da TempData["Success"] / TempData["Error"] atanırsa gösterilir -->
+    <div class="cl-toast @(errorMessage != null ? "cl-toast--error" : "")" id="clToast" role="status" aria-live="polite">
+        <svg class="icon"><use href="@(errorMessage != null ? "#i-alert" : "#i-check-circle")" /></svg>
+        <span>@(errorMessage ?? successMessage)</span>
+    </div>
+}
+
+<script>
+    (() => {
+        "use strict";
+
+        /* TempData bildirimi otomatik kapanır */
+        const toast = document.getElementById("clToast");
+        if (toast) {
+            setTimeout(() => {
+                toast.classList.add("is-hiding");
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        /* Silme öncesi onay (kategori adı data-* üzerinden düz metin olarak okunur) */
+        document.querySelectorAll(".cl-delete-form").forEach((form) => {
+            form.addEventListener("submit", (e) => {
+                const name = form.dataset.name || "Bu kategori";
+                const ok = window.confirm(`"${name}" kategorisini silmek istediğinize emin misiniz?\n\nBu işlem geri alınamaz.`);
+                if (!ok) { e.preventDefault(); return; }
+                const btn = form.querySelector("button");
+                if (btn) btn.disabled = true;
+            });
+        });
+
+        /* Arama + durum filtresi (liste boşsa bu öğeler yoktur) */
+        const search = document.getElementById("clSearch");
+        const tbody = document.getElementById("clRows");
+        if (!search || !tbody) return;
+
+        const rows = [...tbody.querySelectorAll("tr[data-row]")];
+        const noResult = document.getElementById("clNoResult");
+        const meta = document.getElementById("clMeta");
+        const clearBtn = document.getElementById("clSearchClear");
+        const statusInputs = [...document.querySelectorAll('input[name="clStatus"]')];
+        const globalSearch = document.getElementById("globalSearch");
+
+        /* Türkçe karakter duyarsız arama: "Kır Evi" → "kir evi" */
+        const normalize = (s) => String(s || "")
+            .toLocaleLowerCase("tr")
+            .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            .replace(/ı/g, "i");
+
+        const currentStatus = () => (statusInputs.find((r) => r.checked) || {}).value || "";
+
+        function applyFilters() {
+            const q = normalize(search.value.trim());
+            const status = currentStatus();
+            let visible = 0;
+
+            rows.forEach((tr) => {
+                const text = normalize(`${tr.dataset.name} ${tr.dataset.icon}`);
+                const show = (!q || text.includes(q)) && (!status || tr.dataset.status === status);
+                tr.hidden = !show;
+                if (show) visible++;
+            });
+
+            noResult.hidden = visible > 0;
+            clearBtn.hidden = !search.value;
+            meta.innerHTML = visible === rows.length
+                ? `<b>${rows.length}</b> kategori gösteriliyor`
+                : `<b>${visible}</b> / ${rows.length} kategori gösteriliyor`;
+        }
+
+        search.addEventListener("input", () => {
+            if (globalSearch && globalSearch.value !== search.value) globalSearch.value = search.value;
+            applyFilters();
+        });
+        search.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && search.value) { search.value = ""; applyFilters(); }
+        });
+        statusInputs.forEach((r) => r.addEventListener("change", applyFilters));
+
+        clearBtn.addEventListener("click", () => {
+            search.value = "";
+            if (globalSearch) globalSearch.value = "";
+            applyFilters();
+            search.focus();
+        });
+
+        document.getElementById("clReset").addEventListener("click", () => {
+            search.value = "";
+            if (globalSearch) globalSearch.value = "";
+            statusInputs[0].checked = true;
+            applyFilters();
+            search.focus();
+        });
+
+        /* Navbar'daki genel arama bu sayfada kategori aramasına yönlendirilir */
+        if (globalSearch) {
+            globalSearch.addEventListener("input", () => {
+                search.value = globalSearch.value;
+                applyFilters();
+            });
+        }
+
+        applyFilters();
+    })();
+</script>

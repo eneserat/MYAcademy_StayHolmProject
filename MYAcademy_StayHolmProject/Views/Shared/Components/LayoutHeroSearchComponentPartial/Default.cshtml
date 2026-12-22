@@ -1,0 +1,56 @@
+﻿<section class="search wrap" data-component="HeroSearch" aria-label="Konaklama ara">
+    <form class="search__bar" id="searchForm" action="#" method="get" role="search">
+        <label class="search__field search__field--where">
+            <span class="search__label"><svg class="icon icon-sm"><use href="#i-pin" /></svg>Nereye</span>
+            <input class="search__input" type="text" name="city" list="cityList" placeholder="Şehir, bölge veya ilçe" autocomplete="off">
+            <datalist id="cityList">
+                <option value="Stockholm"></option>
+                <option value="Göteborg"></option>
+                <option value="Malmö"></option>
+                <option value="Åre"></option>
+                <option value="Kiruna"></option>
+                <option value="Visby"></option>
+                <option value="Abisko"></option>
+                <option value="Rättvik"></option>
+            </datalist>
+        </label>
+        <label class="search__field">
+            <span class="search__label"><svg class="icon icon-sm"><use href="#i-calendar" /></svg>Giriş</span>
+            <input class="search__input" type="date" name="checkIn" id="checkIn" aria-label="Giriş tarihi">
+        </label>
+        <label class="search__field">
+            <span class="search__label"><svg class="icon icon-sm"><use href="#i-calendar" /></svg>Çıkış</span>
+            <input class="search__input" type="date" name="checkOut" id="checkOut" aria-label="Çıkış tarihi">
+        </label>
+        <div class="search__field" id="guestField">
+            <button type="button" class="search__guests" id="guestToggle" aria-expanded="false" aria-controls="guestPop">
+                <span class="search__label"><svg class="icon icon-sm"><use href="#i-users" /></svg>Misafirler</span>
+                <span class="search__input" id="guestSummary">2 yetişkin</span>
+            </button>
+            <input type="hidden" name="guests" id="guestTotal" value="2">
+            <div class="guest-pop" id="guestPop" hidden>
+                <div class="guest-row">
+                    <div><b>Yetişkin</b><small>13 yaş ve üzeri</small></div>
+                    <div class="stepper" data-guest="adults" data-min="1" data-max="16"><button type="button" data-step="-1" aria-label="Yetişkin azalt"><svg class="icon icon-sm"><use href="#i-minus" /></svg></button><output>2</output><button type="button" data-step="1" aria-label="Yetişkin artır"><svg class="icon icon-sm"><use href="#i-plus" /></svg></button></div>
+                </div>
+                <div class="guest-row">
+                    <div><b>Çocuk</b><small>2–12 yaş</small></div>
+                    <div class="stepper" data-guest="children" data-min="0" data-max="10"><button type="button" data-step="-1" aria-label="Çocuk azalt"><svg class="icon icon-sm"><use href="#i-minus" /></svg></button><output>0</output><button type="button" data-step="1" aria-label="Çocuk artır"><svg class="icon icon-sm"><use href="#i-plus" /></svg></button></div>
+                </div>
+                <div class="guest-row">
+                    <div><b>Evcil hayvan</b><small>Evcil hayvan kabul eden evler gösterilir</small></div>
+                    <div class="stepper" data-guest="pets" data-min="0" data-max="4"><button type="button" data-step="-1" aria-label="Evcil hayvan azalt"><svg class="icon icon-sm"><use href="#i-minus" /></svg></button><output>0</output><button type="button" data-step="1" aria-label="Evcil hayvan artır"><svg class="icon icon-sm"><use href="#i-plus" /></svg></button></div>
+                </div>
+            </div>
+        </div>
+        <button type="submit" class="search__submit"><svg class="icon"><use href="#i-search" /></svg>Ara</button>
+    </form>
+    <div class="search__popular">
+        <span>Sık arananlar:</span>
+        <a href="#" class="chip">Stockholm</a>
+        <a href="#" class="chip">Åre</a>
+        <a href="#" class="chip">Gotland</a>
+        <a href="#" class="chip">Kiruna</a>
+        <a href="#" class="chip">Göteborg</a>
+    </div>
+</section>

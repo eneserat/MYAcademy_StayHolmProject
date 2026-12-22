@@ -1,0 +1,192 @@
+﻿@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+@await Component.InvokeAsync("_AdminLayoutStyleComponentPartial")
+
+<body>
+    
+    @await Component.InvokeAsync("_AdminLayoutSvgIconComponentPartial")
+
+
+    <div class="admin" id="admin">
+
+        @await Component.InvokeAsync("_AdminLayoutNavbarComponentPartial")
+
+        @await Component.InvokeAsync("_AdminLayoutSidebarComponentPartial")
+
+        @if (BodyContent != null)
+        {
+            @RenderBody()
+        }
+
+        
+
+    </div>
+
+
+   
+    @await Component.InvokeAsync("_AdminLayoutScriptsComponentPartial")
+
+
+   
+    <script>
+        (() => {
+          "use strict";
+
+          const $ = (s, el = document) => el.querySelector(s);
+          const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+          const rows = () => $$("#categoryRows tr[data-id]");
+
+          const STATUS_LABEL = { active: "Aktif", draft: "Taslak", passive: "Pasif" };
+          const SEASON_LABEL = { summer: "Yaz", winter: "Kış", all: "Tüm yıl" };
+
+          /* Türkçe/İsveççe karakterleri sadeleştirir: "Skärgårdshus" → "skargardshus" */
+          const normalize = (s) => String(s).toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i");
+          const slugify = (s) => normalize(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+          /* ── Filtreleme ───────────────────────────────────────────────────── */
+          const search = $("#filterSearch"), statusSel = $("#filterStatus"), seasonSel = $("#filterSeason");
+
+          function applyFilters() {
+            const q = normalize(search.value.trim());
+            let visible = 0;
+            rows().forEach((tr) => {
+              const d = tr.dataset;
+              const text = normalize(`${d.name} ${d.nameSv} ${d.slug} ${d.county} ${d.place}`);
+              const show = (!q || text.includes(q)) && (!statusSel.value || d.status === statusSel.value) && (!seasonSel.value || d.season === seasonSel.value);
+              tr.hidden = !show;
+              if (show) visible++;
+            });
+            const total = rows().length;
+            $("#emptyRow").hidden = visible > 0;
+            ("#tableMeta").innerHTML=visible===total?`<b>{total}</b> kategori gösteriliyor` : `<b>${visible}</b> / ${total} kategori gösteriliyor`;
+            ("#footerMeta").innerHTML=`{total} kategoriden <b>${visible ? `1–${visible}` : "0"}</b> arası gösteriliyor`;
+            $("#categoryCount").textContent = total;
+            syncSelectAll();
+          }
+          search.addEventListener("input", applyFilters);
+          statusSel.addEventListener("change", applyFilters);
+          seasonSel.addEventListener("change", applyFilters);
+
+          /* Navbar araması bu sayfada tablo aramasına yönlendirilir */
+          $("#globalSearch").addEventListener("input", (e) => { search.value = e.target.value; applyFilters(); });
+
+          /* ── Toplu seçim ──────────────────────────────────────────────────── */
+          const selectAll = $("#selectAll");
+          function syncSelectAll() {
+            const boxes = rows().filter((tr) => !tr.hidden).map((tr) => $(".checkbox", tr));
+            const checked = boxes.filter((b) => b.checked).length;
+            selectAll.checked = boxes.length > 0 && checked === boxes.length;
+            selectAll.indeterminate = checked > 0 && checked < boxes.length;
+          }
+          selectAll.addEventListener("change", () => {
+            rows().filter((tr) => !tr.hidden).forEach((tr) => {
+              $(".checkbox", tr).checked = selectAll.checked;
+              tr.classList.toggle("is-selected", selectAll.checked);
+            });
+          });
+          $("#categoryRows").addEventListener("change", (e) => {
+            if (!e.target.matches(".checkbox")) return;
+            e.target.closest("tr").classList.toggle("is-selected", e.target.checked);
+            syncSelectAll();
+          });
+
+          /* ── Modallar ─────────────────────────────────────────────────────── */
+          const categoryModal = $("#categoryModal"), deleteModal = $("#deleteModal"), form = $("#categoryForm");
+          let activeRow = null, slugEdited = false;
+
+          $$("[data-close]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
+          [categoryModal, deleteModal].forEach((m) => m.addEventListener("click", (e) => { if (e.target === m) m.close(); }));
+
+          function openForm(tr) {
+            activeRow = tr || null;
+            const d = tr ? tr.dataset : {};
+            form.reset();
+            $$(".field", form).forEach((f) => { f.classList.remove("has-error"); const err = $(".field__error", f); if (err) err.hidden = true; });
+            ("#categoryModalTitle").textContent=tr?`{d.name} kategorisini düzenle` : "Yeni kategori";
+            $("#fId").value = d.id || "";
+            $("#fName").value = d.name || "";
+            $("#fNameSv").value = d.nameSv || "";
+            $("#fSlug").value = d.slug || "";
+            $("#fCounty").value = d.county || "Stockholm";
+            $("#fSeason").value = d.season || "summer";
+            $("#fDescription").value = d.description || "";
+            (`input[name="Status"][value="{d.status || "active"}"]`, form).checked = true;
+            slugEdited = !!tr;
+            categoryModal.showModal();
+            $("#fName").focus();
+          }
+
+          $("#fNameSv").addEventListener("input", () => { if (!slugEdited) ("#fSlug").value=slugify(("#fNameSv").value); });
+          $("#fSlug").addEventListener("input", () => { slugEdited = true; });
+          $("#fSlug").addEventListener("blur", () => { ("#fSlug").value=slugify(("#fSlug").value); });
+
+          form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            let valid = true;
+            [["name", "#fName"], ["nameSv", "#fNameSv"]].forEach(([key, sel]) => {
+              const field = (`[data-field="{key}"]`, form), empty = !$(sel).value.trim();
+              field.classList.toggle("has-error", empty);
+              $(".field__error", field).hidden = !empty;
+              if (empty && valid) { $(sel).focus(); valid = false; }
+            });
+            if (!valid) return;
+
+            // Backend bağlandığında burada fetch/POST yapılır (POST /Categories/Save).
+            const name = $("#fName").value.trim();
+            categoryModal.close();
+            window.adminToast(activeRow ? `"name"güncellendi(demo).`:`"{name}" oluşturuldu (demo).`);
+          });
+
+          function openDelete(tr) {
+            activeRow = tr;
+            const d = tr.dataset, listings = Number($("td:nth-child(5)", tr).textContent.replace(/\D/g, ""));
+            $("#deleteText").innerHTML = listings
+              ? `<b>d.name</b>kategorisinde<b>{listings} ilan</b> var. Silmeden önce bu ilanları başka bir kategoriye taşımanız gerekir.`
+              : `<b>${d.name}</b> kategorisi kalıcı olarak silinecek. Bu işlem geri alınamaz.`;
+            deleteModal.showModal();
+          }
+          $("#confirmDelete").addEventListener("click", () => {
+            // Backend bağlandığında: POST /Categories/Delete/{id}
+            const name = activeRow.dataset.name;
+            activeRow.remove();
+            deleteModal.close();
+            applyFilters();
+            window.adminToast(`"${name}" silindi (demo).`);
+          });
+
+          $("#createBtn").addEventListener("click", () => openForm(null));
+          $("#categoryRows").addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-action]");
+            if (!btn) return;
+            const tr = btn.closest("tr");
+            if (btn.dataset.action === "edit") openForm(tr);
+            if (btn.dataset.action === "delete") openDelete(tr);
+          });
+
+          /* ── CSV dışa aktarma (görünen satırlar) ──────────────────────────── */
+          $("#exportBtn").addEventListener("click", () => {
+            const head = ["Id", "Kategori", "İsveççe", "Slug", "Län", "Yer", "İlan", "Ort. Gecelik (SEK)", "Sezon", "Durum"];
+            const data = rows().filter((tr) => !tr.hidden).map((tr) => {
+              const d = tr.dataset, cells = tr.children;
+              return [d.id, d.name, d.nameSv, d.slug, d.county, d.place, cells[4].textContent.trim(), $(".price b", tr).textContent.replace(/\D/g, ""), SEASON_LABEL[d.season], STATUS_LABEL[d.status]];
+            });
+            const csv = [head, ...data].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(";")).join("\r\n");
+            const a = Object.assign(document.createElement("a"), {
+              href: URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" })),
+              download: "nordbo-kategoriler.csv"
+            });
+            document.body.appendChild(a); a.click(); a.remove();
+            window.adminToast(`${data.length} kategori CSV olarak indirildi.`);
+          });
+
+          applyFilters();
+        })();
+    </script>
+</body>
+</html>
+
+

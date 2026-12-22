@@ -1,0 +1,992 @@
+@using System.Globalization
+@model List<MYAcademy_StayHolmProject.Dtos.HouseDtos.ResultHouseDto>
+@{
+    ViewData["Title"] = "İlan Listesi";
+    Layout = "~/Views/Shared/AdminLayout/Index.cshtml";
+
+    var houses = Model ?? new List<MYAcademy_StayHolmProject.Dtos.HouseDtos.ResultHouseDto>();
+    var totalCount = houses.Count;
+    var activeCount = houses.Count(x => x.IsActive);
+    var passiveCount = totalCount - activeCount;
+    var featuredCount = houses.Count(x => x.IsFeatured);
+    var activeRate = totalCount > 0 ? (int)Math.Round(activeCount * 100.0 / totalCount) : 0;
+}
+@functions {
+    private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
+
+    private static string FormatPrice(decimal price) =>
+        "₺" + price.ToString(price % 1 == 0 ? "N0" : "N2", Tr);
+
+    private static string Shorten(string text, int max)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+        var value = text.Trim();
+        return value.Length <= max ? value : value.Substring(0, max).TrimEnd() + "…";
+    }
+}
+
+<style>
+    .cl-hero {
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        padding: 26px 28px;
+        margin-bottom: 20px;
+        border: 1px solid var(--c-border);
+        border-radius: var(--radius-lg);
+        background: radial-gradient(120% 140% at 100% 0%, var(--c-primary-50) 0%, rgba(237,244,252,0) 55%), var(--c-surface);
+        box-shadow: var(--shadow-xs)
+    }
+
+        .cl-hero::after {
+            content: "";
+            position: absolute;
+            right: -40px;
+            bottom: -60px;
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,205,0,.16), rgba(255,205,0,0) 70%);
+            pointer-events: none
+        }
+
+        .cl-hero .breadcrumb {
+            margin-bottom: 10px
+        }
+
+        .cl-hero .page-title {
+            font-size: 27px
+        }
+
+    .cl-hero__eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 24px;
+        padding: 0 10px;
+        margin-left: 4px;
+        border-radius: 999px;
+        background: var(--c-yellow-50);
+        color: #8A6A00;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0
+    }
+
+    .cl-hero__actions {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        gap: 10px;
+        flex: none
+    }
+
+    .cl-stat {
+        position: relative;
+        overflow: hidden;
+        transition: border-color .15s, box-shadow .15s, transform .15s
+    }
+
+        .cl-stat:hover {
+            border-color: #D5DDE8;
+            box-shadow: var(--shadow-sm);
+            transform: translateY(-1px)
+        }
+
+    .cl-stat__body {
+        min-width: 0;
+        flex: 1
+    }
+
+    .cl-stat__note {
+        display: block;
+        margin-top: 2px;
+        font-size: 12px;
+        color: var(--c-faint);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis
+    }
+
+    .cl-progress {
+        height: 6px;
+        margin-top: 8px;
+        border-radius: 999px;
+        background: var(--c-bg);
+        overflow: hidden
+    }
+
+    .cl-progress__bar {
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, var(--c-green), #2FB36A)
+    }
+
+    .cl-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        padding: 0 22px 18px
+    }
+
+    .cl-search {
+        position: relative;
+        flex: 1 1 260px;
+        max-width: 380px
+    }
+
+        .cl-search > .icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--c-faint);
+            pointer-events: none
+        }
+
+        .cl-search .input {
+            padding-left: 38px;
+            padding-right: 38px;
+            background: var(--c-bg);
+            border-color: transparent
+        }
+
+            .cl-search .input:focus {
+                background: var(--c-surface);
+                border-color: var(--c-primary)
+            }
+
+            .cl-search .input::-webkit-search-cancel-button {
+                display: none
+            }
+
+    .cl-search__clear {
+        position: absolute;
+        right: 6px;
+        top: 50%;
+        transform: translateY(-50%);
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        color: var(--c-muted)
+    }
+
+        .cl-search__clear:hover {
+            background: var(--c-hover);
+            color: var(--c-ink)
+        }
+
+    .cl-segmented em {
+        font-style: normal;
+        display: inline-grid;
+        place-items: center;
+        min-width: 22px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        background: var(--c-gray-50);
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--c-muted)
+    }
+
+    .cl-segmented input:checked + span em {
+        background: var(--c-primary-50);
+        color: var(--c-primary)
+    }
+
+    .cl-meta {
+        margin-left: auto;
+        font-size: 13px;
+        color: var(--c-muted);
+        white-space: nowrap
+    }
+
+        .cl-meta b {
+            color: var(--c-ink)
+        }
+
+    .cl-table {
+        min-width: 1120px
+    }
+
+        .cl-table th:first-child, .cl-table td:first-child {
+            width: 56px;
+            color: var(--c-faint);
+            font-weight: 600
+        }
+
+        .cl-table td {
+            padding-top: 16px;
+            padding-bottom: 16px
+        }
+
+        .cl-table .cl-col-actions {
+            width: 210px
+        }
+
+    .cl-code {
+        display: inline-block;
+        max-width: 140px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: middle
+    }
+
+    .cl-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px
+    }
+
+        .cl-actions form {
+            margin: 0
+        }
+
+    .cl-act {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 12px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--c-border);
+        background: var(--c-surface);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--c-text);
+        white-space: nowrap;
+        transition: background .15s, border-color .15s, color .15s
+    }
+
+        .cl-act:hover {
+            border-color: var(--c-primary-100);
+            background: var(--c-primary-50);
+            color: var(--c-primary)
+        }
+
+    .cl-act--danger:hover {
+        border-color: #F6CFCB;
+        background: var(--c-red-50);
+        color: var(--c-red)
+    }
+
+    .cl-act[disabled] {
+        opacity: .6;
+        pointer-events: none
+    }
+
+    .cl-noresult td {
+        padding: 48px 20px !important;
+        text-align: center;
+        color: var(--c-muted)
+    }
+
+    .cl-noresult b {
+        display: block;
+        margin: 10px 0 4px;
+        font-size: 15px;
+        color: var(--c-ink)
+    }
+
+    .cl-noresult__icon {
+        display: inline-grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--c-bg);
+        color: var(--c-faint)
+    }
+
+    .cl-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 64px 24px 72px
+    }
+
+    .cl-empty__art {
+        position: relative;
+        width: 168px;
+        height: 120px;
+        margin-bottom: 22px
+    }
+
+        .cl-empty__art span {
+            position: absolute;
+            display: grid;
+            place-items: center;
+            border-radius: 18px;
+            box-shadow: var(--shadow-sm)
+        }
+
+            .cl-empty__art span .icon {
+                width: 26px;
+                height: 26px
+            }
+
+    .cl-empty__a {
+        width: 64px;
+        height: 64px;
+        left: 0;
+        top: 30px;
+        transform: rotate(-8deg)
+    }
+
+    .cl-empty__b {
+        width: 80px;
+        height: 80px;
+        left: 44px;
+        top: 8px;
+        z-index: 1;
+        border: 4px solid var(--c-surface)
+    }
+
+        .cl-empty__b .icon {
+            width: 32px !important;
+            height: 32px !important
+        }
+
+    .cl-empty__c {
+        width: 64px;
+        height: 64px;
+        right: 0;
+        top: 34px;
+        transform: rotate(8deg)
+    }
+
+    .cl-empty h2 {
+        font-size: 19px;
+        font-weight: 800
+    }
+
+    .cl-empty p {
+        max-width: 46ch;
+        margin: 8px 0 22px;
+        color: var(--c-muted)
+    }
+
+    .hl-house {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0
+    }
+
+    .hl-thumb {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 76px;
+        height: 57px;
+        flex: none;
+        overflow: hidden;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--c-primary-50), var(--c-bg) 60%, var(--c-yellow-50));
+        color: var(--c-faint);
+        box-shadow: inset 0 0 0 1px rgba(15,27,45,.05)
+    }
+
+        .hl-thumb img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover
+        }
+
+    .hl-thumb__count {
+        position: absolute;
+        right: 4px;
+        bottom: 4px;
+        z-index: 1;
+        padding: 0 5px;
+        border-radius: 6px;
+        background: rgba(15,27,45,.72);
+        color: #fff;
+        font-size: 10.5px;
+        font-weight: 700;
+        line-height: 16px
+    }
+
+    .hl-house__text {
+        min-width: 0
+    }
+
+    .hl-house__title {
+        display: block;
+        max-width: 300px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 14.5px;
+        font-weight: 700;
+        color: var(--c-ink)
+    }
+
+    .hl-house__desc {
+        display: block;
+        max-width: 300px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 12.5px;
+        color: var(--c-muted)
+    }
+
+    .hl-house__date {
+        display: block;
+        margin-top: 2px;
+        font-size: 11.5px;
+        color: var(--c-faint)
+    }
+
+    .hl-stack b {
+        display: block;
+        font-weight: 600;
+        color: var(--c-ink);
+        white-space: nowrap
+    }
+
+    .hl-stack small {
+        display: block;
+        font-size: 12.5px;
+        color: var(--c-muted);
+        white-space: nowrap
+    }
+
+    .hl-inline {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px
+    }
+
+        .hl-inline .icon {
+            color: var(--c-faint)
+        }
+
+    .hl-rating .icon {
+        color: #E0A800;
+        fill: #FFCD00
+    }
+
+    .hl-price b {
+        font-size: 15px;
+        font-variant-numeric: tabular-nums
+    }
+
+    .hl-badges {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px
+    }
+
+    @@media (max-width:992px) {
+        .cl-hero {
+            flex-direction: column;
+            align-items: stretch
+        }
+
+        .cl-hero__actions .btn {
+            flex: 1
+        }
+    }
+
+    @@media (max-width:768px) {
+        .cl-hero {
+            padding: 20px 18px
+        }
+
+            .cl-hero .page-title {
+                font-size: 23px;
+                flex-wrap: wrap
+            }
+
+        .cl-toolbar {
+            padding: 0 16px 16px
+        }
+
+        .cl-search {
+            flex-basis: 100%;
+            max-width: none
+        }
+
+        .cl-segmented {
+            width: 100%
+        }
+
+            .cl-segmented label {
+                flex: 1
+            }
+
+            .cl-segmented span {
+                width: 100%;
+                justify-content: center;
+                padding: 0 8px
+            }
+
+        .cl-meta {
+            width: 100%;
+            margin-left: 0
+        }
+
+        .cl-wrap {
+            overflow: visible
+        }
+
+        .cl-table {
+            min-width: 0
+        }
+
+            .cl-table thead {
+                display: none
+            }
+
+            .cl-table tbody {
+                display: grid;
+                gap: 10px;
+                padding: 12px
+            }
+
+            .cl-table tr[data-row] {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 12px 16px;
+                padding: 14px;
+                border: 1px solid var(--c-border);
+                border-radius: var(--radius);
+                background: var(--c-surface)
+            }
+
+                .cl-table tr[data-row] td {
+                    padding: 0 !important;
+                    border: 0;
+                    width: auto !important
+                }
+
+            .cl-table .cl-col-index, .cl-table .hl-col-category {
+                display: none
+            }
+
+            .cl-table .hl-col-house {
+                flex-basis: 100%;
+                min-width: 0
+            }
+
+        .hl-house__title, .hl-house__desc {
+            max-width: 100%
+        }
+
+        .cl-table .hl-col-status {
+            margin-left: auto
+        }
+
+        .hl-badges {
+            flex-direction: row;
+            flex-wrap: wrap
+        }
+
+        .cl-table .cl-col-actions {
+            flex-basis: 100%;
+            padding-top: 12px !important;
+            border-top: 1px solid var(--c-border-soft) !important
+        }
+
+        .cl-actions {
+            justify-content: stretch
+        }
+
+            .cl-actions > *, .cl-actions form .cl-act {
+                flex: 1;
+                justify-content: center;
+                width: 100%
+            }
+
+        .cl-noresult {
+            display: block
+        }
+
+            .cl-noresult td {
+                display: block;
+                border: 0
+            }
+    }
+</style>
+
+<main class="admin__main" id="main">
+    <div class="container" id="hlPage">
+
+        <section class="cl-hero">
+            <div style="position:relative;z-index:1;min-width:0">
+                <ol class="breadcrumb">
+                    <li><a href="#">Gösterge Paneli</a></li>
+                    <li><a href="#">İlan Yönetimi</a></li>
+                    <li><span aria-current="page">İlanlar</span></li>
+                </ol>
+                <h1 class="page-title">
+                    İlan Yönetimi
+                    <span class="cl-hero__eyebrow"><svg class="icon icon-xs"><use href="#i-home" /></svg>@totalCount ilan</span>
+                </h1>
+                <p class="page-subtitle">Konaklama ilanlarını görüntüleyin, arayın ve yönetin; yayındaki ilanlar misafir sitesinde listelenir.</p>
+            </div>
+            <div class="cl-hero__actions">
+                <a asp-action="CreateHouse" class="btn btn--primary">
+                    <svg class="icon icon-sm"><use href="#i-plus" /></svg>Yeni İlan Ekle
+                </a>
+            </div>
+        </section>
+
+        <section class="stats" aria-label="İlan istatistikleri">
+            <article class="stat cl-stat">
+                <span class="stat__icon stat__icon--blue"><svg class="icon"><use href="#i-home" /></svg></span>
+                <div class="cl-stat__body">
+                    <p class="stat__label">Toplam İlan</p>
+                    <p class="stat__value">@totalCount</p>
+                    <span class="cl-stat__note">Sistemde kayıtlı tüm ilanlar</span>
+                </div>
+            </article>
+            <article class="stat cl-stat">
+                <span class="stat__icon stat__icon--green"><svg class="icon"><use href="#i-check-circle" /></svg></span>
+                <div class="cl-stat__body">
+                    <p class="stat__label">Yayındaki İlan</p>
+                    <p class="stat__value">@activeCount</p>
+                    <div class="cl-progress" role="progressbar" aria-label="Yayındaki ilan oranı" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@activeRate">
+                        <div class="cl-progress__bar" style="width:@(activeRate)%"></div>
+                    </div>
+                </div>
+            </article>
+            <article class="stat cl-stat">
+                <span class="stat__icon stat__icon--gray"><svg class="icon"><use href="#i-alert" /></svg></span>
+                <div class="cl-stat__body">
+                    <p class="stat__label">Pasif İlan</p>
+                    <p class="stat__value">@passiveCount</p>
+                    <span class="cl-stat__note">Misafirlerden gizlenmiş</span>
+                </div>
+            </article>
+            <article class="stat cl-stat">
+                <span class="stat__icon stat__icon--yellow"><svg class="icon"><use href="#i-star" /></svg></span>
+                <div class="cl-stat__body">
+                    <p class="stat__label">Öne Çıkan İlan</p>
+                    <p class="stat__value">@featuredCount</p>
+                    <span class="cl-stat__note">Ana sayfada vurgulanıyor</span>
+                </div>
+            </article>
+        </section>
+
+        <section class="card" aria-labelledby="hlListTitle">
+            <div class="card__header">
+                <div>
+                    <h2 class="card__title" id="hlListTitle">İlan Listesi</h2>
+                    <p class="field__hint" style="margin-top:2px">İlanları başlık, şehir veya ilçeye göre arayın; duruma göre filtreleyin.</p>
+                </div>
+                <span class="count-pill" title="Toplam ilan">@totalCount</span>
+            </div>
+
+            @if (totalCount == 0)
+            {
+                <div class="cl-empty" style="border-top:1px solid var(--c-border)">
+                    <div class="cl-empty__art" aria-hidden="true">
+                        <span class="cl-empty__a tone-sea"><svg class="icon"><use href="#c-skargard" /></svg></span>
+                        <span class="cl-empty__b tone-forest"><svg class="icon"><use href="#c-stuga" /></svg></span>
+                        <span class="cl-empty__c tone-light"><svg class="icon"><use href="#c-fyr" /></svg></span>
+                    </div>
+                    <h2>Henüz ilan eklenmedi</h2>
+                    <p>İlk konaklama ilanını oluşturun; başlık, konum, fiyat ve fotoğrafları ekledikten sonra ilan burada listelenecek.</p>
+                    <a asp-action="CreateHouse" class="btn btn--primary">
+                        <svg class="icon icon-sm"><use href="#i-plus" /></svg>İlk İlanı Oluştur
+                    </a>
+                </div>
+            }
+            else
+            {
+                <div class="cl-toolbar">
+                    <div class="cl-search">
+                        <svg class="icon icon-sm"><use href="#i-search" /></svg>
+                        <label for="hlSearch" class="sr-only">İlan ara</label>
+                        <input type="search" id="hlSearch" class="input" placeholder="İlan adı, şehir veya ilçe ara…" autocomplete="off" />
+                        <button type="button" class="cl-search__clear" id="hlSearchClear" aria-label="Aramayı temizle" hidden>
+                            <svg class="icon icon-sm"><use href="#i-x" /></svg>
+                        </button>
+                    </div>
+
+                    <div class="segmented cl-segmented" role="radiogroup" aria-label="Duruma göre filtrele">
+                        <label>
+                            <input type="radio" name="hlStatus" value="" checked />
+                            <span>Tümü <em>@totalCount</em></span>
+                        </label>
+                        <label>
+                            <input type="radio" name="hlStatus" value="active" />
+                            <span>Aktif <em>@activeCount</em></span>
+                        </label>
+                        <label>
+                            <input type="radio" name="hlStatus" value="passive" />
+                            <span>Pasif <em>@passiveCount</em></span>
+                        </label>
+                    </div>
+
+                    <p class="cl-meta" id="hlMeta" aria-live="polite"><b>@totalCount</b> ilan gösteriliyor</p>
+                </div>
+
+                <div class="table-wrap cl-wrap">
+                    <table class="table cl-table">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="cl-col-index">#</th>
+                                <th scope="col">İlan</th>
+                                <th scope="col">Konum</th>
+                                <th scope="col" class="hl-col-category">Kategori ID</th>
+                                <th scope="col">Kapasite</th>
+                                <th scope="col">Puan</th>
+                                <th scope="col">Gecelik</th>
+                                <th scope="col">Durum</th>
+                                <th scope="col" class="cl-col-actions text-right">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hlRows">
+                            @for (var i = 0; i < houses.Count; i++)
+                            {
+                                var item = houses[i];
+                                var title = string.IsNullOrWhiteSpace(item.Title) ? "(Başlıksız ilan)" : item.Title.Trim();
+                                var images = item.ImageUrls?.Where(u => !string.IsNullOrWhiteSpace(u)).ToList() ?? new List<string>();
+                                var cover = images.FirstOrDefault();
+                                var city = item.City?.Trim() ?? string.Empty;
+                                var district = item.District?.Trim() ?? string.Empty;
+                                var hasId = !string.IsNullOrWhiteSpace(item.HouseId);
+                                var editUrl = hasId ? Url.Action("UpdateHouse", new { id = item.HouseId }) : null;
+                                var deleteUrl = hasId ? Url.Action("DeleteHouse", new { id = item.HouseId }) : null;
+
+                                <tr data-row data-search="@title @city @district" data-status="@(item.IsActive ? "active" : "passive")">
+                                    <td class="cl-col-index num">@(i + 1)</td>
+                                    <td class="hl-col-house">
+                                        <div class="hl-house">
+                                            <span class="hl-thumb">
+                                                <svg class="icon"><use href="#i-image" /></svg>
+                                                @if (cover != null)
+                                                {
+                                                    <img src="@cover" alt="@title kapak fotoğrafı" loading="lazy" />
+                                                }
+                                                @if (images.Count > 1)
+                                                {
+                                                    <span class="hl-thumb__count">@images.Count</span>
+                                                }
+                                            </span>
+                                            <div class="hl-house__text">
+                                                <span class="hl-house__title" title="@title">@title</span>
+                                                <span class="hl-house__desc">@(string.IsNullOrWhiteSpace(item.Description) ? "Açıklama eklenmemiş" : Shorten(item.Description, 90))</span>
+                                                <span class="hl-house__date">@(item.CreatedDate == default ? "Eklenme tarihi yok" : "Eklenme: " + item.CreatedDate.ToString("dd.MM.yyyy", Tr))</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="hl-stack">
+                                        <b class="hl-inline"><svg class="icon icon-xs"><use href="#i-pin" /></svg>@(string.IsNullOrEmpty(city) ? "—" : city)</b>
+                                        <small>@(string.IsNullOrEmpty(district) ? "İlçe belirtilmemiş" : district)</small>
+                                    </td>
+                                    <td class="hl-col-category">
+                                        @if (string.IsNullOrWhiteSpace(item.CategoryId))
+                                        {
+                                            <span class="field__hint">—</span>
+                                        }
+                                        else
+                                        {
+                                            <code class="slug cl-code" title="@item.CategoryId">@item.CategoryId</code>
+                                        }
+                                    </td>
+                                    <td class="hl-stack">
+                                        <b class="hl-inline"><svg class="icon icon-xs"><use href="#i-users" /></svg>@item.GuestCapacity misafir</b>
+                                        <small>@(item.BedroomCount == 0 ? "Stüdyo" : item.BedroomCount + " yatak odası") · @item.BathroomCount banyo</small>
+                                    </td>
+                                    <td class="hl-stack">
+                                        @if (item.ReviewCount > 0)
+                                        {
+                                            <b class="hl-inline hl-rating"><svg class="icon icon-xs"><use href="#i-star" /></svg>@item.Rating.ToString("0.0", Tr)</b>
+                                            <small>@item.ReviewCount yorum</small>
+                                        }
+                                        else
+                                        {
+                                            <b class="hl-inline"><svg class="icon icon-xs"><use href="#i-star" /></svg>Yeni</b>
+                                            <small>Henüz yorum yok</small>
+                                        }
+                                    </td>
+                                    <td class="hl-stack hl-price">
+                                        <b>@FormatPrice(item.PricePerNight)</b>
+                                        <small>gecelik</small>
+                                    </td>
+                                    <td class="hl-col-status">
+                                        <div class="hl-badges">
+                                            @if (item.IsActive)
+                                            {
+                                                <span class="badge badge--dot badge--success">Aktif</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge badge--dot badge--neutral">Pasif</span>
+                                            }
+                                            @if (item.IsFeatured)
+                                            {
+                                                <span class="badge badge--warning"><svg class="icon icon-xs"><use href="#i-star" /></svg>Öne çıkan</span>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td class="cl-col-actions text-right">
+                                        <div class="cl-actions">
+                                            @if (editUrl != null)
+                                            {
+                                                <a href="@editUrl" class="cl-act" title="Düzenle">
+                                                    <svg class="icon icon-sm"><use href="#i-edit" /></svg>Düzenle
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="cl-act" disabled title="Düzenleme sayfası henüz hazır değil">
+                                                    <svg class="icon icon-sm"><use href="#i-edit" /></svg>Düzenle
+                                                </button>
+                                            }
+                                            @if (deleteUrl != null)
+                                            {
+                                                <form action="@deleteUrl" method="post" asp-antiforgery="true" class="hl-delete-form" data-name="@title">
+                                                    <button type="submit" class="cl-act cl-act--danger" title="Sil">
+                                                        <svg class="icon icon-sm"><use href="#i-trash" /></svg>Sil
+                                                    </button>
+                                                </form>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="cl-act cl-act--danger" disabled title="Bu ilan silinemiyor">
+                                                    <svg class="icon icon-sm"><use href="#i-trash" /></svg>Sil
+                                                </button>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+
+                            <tr class="cl-noresult" id="hlNoResult" hidden>
+                                <td colspan="9">
+                                    <span class="cl-noresult__icon"><svg class="icon"><use href="#i-search" /></svg></span>
+                                    <b>Eşleşen ilan bulunamadı</b>
+                                    <span>Farklı bir arama deneyin veya filtreleri temizleyin.</span>
+                                    <div style="margin-top:14px">
+                                        <button type="button" class="btn btn--secondary btn--sm" id="hlReset">
+                                            <svg class="icon icon-sm"><use href="#i-undo" /></svg>Filtreleri Temizle
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="card__footer">
+                    <p class="cl-meta" style="margin:0">Toplam <b>@totalCount</b> ilan · <b>@activeCount</b> aktif · <b>@passiveCount</b> pasif · <b>@featuredCount</b> öne çıkan</p>
+                    <a asp-action="CreateHouse" class="btn btn--secondary btn--sm">
+                        <svg class="icon icon-sm"><use href="#i-plus" /></svg>İlan Ekle
+                    </a>
+                </div>
+            }
+        </section>
+
+    </div>
+</main>
+
+<script>
+    (() => {
+        "use strict";
+
+        const page = document.getElementById("hlPage");
+        if (!page) return;
+
+        page.querySelectorAll(".hl-thumb img").forEach((img) => {
+            const drop = () => img.remove();
+            if (img.complete && img.naturalWidth === 0) drop();
+            else img.addEventListener("error", drop, { once: true });
+        });
+
+        page.querySelectorAll(".hl-delete-form").forEach((form) => {
+            form.addEventListener("submit", (e) => {
+                const name = form.dataset.name || "Bu ilan";
+                if (!window.confirm(`"${name}" ilanını silmek istediğinize emin misiniz?\n\nBu işlem geri alınamaz.`)) {
+                    e.preventDefault();
+                    return;
+                }
+                const btn = form.querySelector("button");
+                if (btn) btn.disabled = true;
+            });
+        });
+
+        const search = document.getElementById("hlSearch");
+        const tbody = document.getElementById("hlRows");
+        if (!search || !tbody) return;
+
+        const rows = [...tbody.querySelectorAll("tr[data-row]")];
+        const noResult = document.getElementById("hlNoResult");
+        const meta = document.getElementById("hlMeta");
+        const clearBtn = document.getElementById("hlSearchClear");
+        const resetBtn = document.getElementById("hlReset");
+        const statusInputs = [...page.querySelectorAll('input[name="hlStatus"]')];
+        const globalSearch = document.getElementById("globalSearch");
+
+        const normalize = (s) => String(s || "")
+            .toLocaleLowerCase("tr")
+            .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            .replace(/ı/g, "i");
+
+        const currentStatus = () => (statusInputs.find((r) => r.checked) || {}).value || "";
+
+        function applyFilters() {
+            const q = normalize(search.value.trim());
+            const status = currentStatus();
+            let visible = 0;
+
+            rows.forEach((tr) => {
+                const show = (!q || normalize(tr.dataset.search).includes(q)) && (!status || tr.dataset.status === status);
+                tr.hidden = !show;
+                if (show) visible++;
+            });
+
+            if (noResult) noResult.hidden = visible > 0;
+            if (clearBtn) clearBtn.hidden = !search.value;
+            if (meta) {
+                meta.innerHTML = visible === rows.length
+                    ? `<b>${rows.length}</b> ilan gösteriliyor`
+                    : `<b>${visible}</b> / ${rows.length} ilan gösteriliyor`;
+            }
+        }
+
+        function resetSearch(resetStatus) {
+            search.value = "";
+            if (globalSearch) globalSearch.value = "";
+            if (resetStatus && statusInputs[0]) statusInputs[0].checked = true;
+            applyFilters();
+            search.focus();
+        }
+
+        search.addEventListener("input", () => {
+            if (globalSearch && globalSearch.value !== search.value) globalSearch.value = search.value;
+            applyFilters();
+        });
+        search.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && search.value) resetSearch(false);
+        });
+        statusInputs.forEach((r) => r.addEventListener("change", applyFilters));
+        if (clearBtn) clearBtn.addEventListener("click", () => resetSearch(false));
+        if (resetBtn) resetBtn.addEventListener("click", () => resetSearch(true));
+        if (globalSearch) {
+            globalSearch.addEventListener("input", () => {
+                search.value = globalSearch.value;
+                applyFilters();
+            });
+        }
+
+        applyFilters();
+    })();
+</script>

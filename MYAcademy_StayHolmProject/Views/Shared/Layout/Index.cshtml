@@ -1,0 +1,30 @@
+﻿@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stayholm · İsveç'te kır evleri, kulübeler ve şehir daireleri</title>
+    <meta name="description" content="Stayholm ile İsveç'te göl kıyısı kır evleri, takımada yazlıkları, dağ kulübeleri ve şehir daireleri bulun. Doğrulanmış ev sahipleri, şeffaf fiyatlar.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    @await Component.InvokeAsync("LayoutScriptsComponentPartial")
+   
+</head>
+<body>
+  @await Component.InvokeAsync("LayoutSvgIconComponentPartial")
+
+   @await Component.InvokeAsync("LayoutNavbarComponentPartial")
+
+   @await Component.InvokeAsync("LayoutHeroComponentPartial")
+
+    @await Component.InvokeAsync("LayoutFooterComponentPartial")
+
+    
+
+    
+</body>
+</html>

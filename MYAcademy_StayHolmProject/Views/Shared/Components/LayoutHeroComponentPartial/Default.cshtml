@@ -1,0 +1,127 @@
+﻿<main id="main">
+    <section class="hero" data-component="Hero" style="--hero-img:url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2000&q=75')">
+        <div class="wrap hero__inner">
+            <h1 class="hero__title">Göl kıyısında uyanmak için bir hafta sonu yeter.</h1>
+            <p class="hero__lead">İsveç'in kır evlerini, takımada yazlıklarını, dağ kulübelerini ve şehir dairelerini tek yerde bulun. Ev sahipleri BankID ile doğrulanır, fiyatlar temizlik ücreti dahil gösterilir.</p>
+        </div>
+        <div class="hero__pin">
+            <span class="hero__pin-dot" aria-hidden="true"></span>
+            <span class="hero__pin-line" aria-hidden="true"></span>
+            <a href="#" class="hero__pin-card">
+                <small>Fotoğraftaki ev</small>
+                <b>Göl kenarında kırmızı kır evi</b>
+                <span class="hero__pin-meta"><span>Rättvik, Dalarna</span><strong>1.850 SEK / gece</strong></span>
+            </a>
+        </div>
+    </section>
+    @if (BodyContent != null)
+    {
+        @RenderBody()
+    }
+
+    @await Component.InvokeAsync("LayoutHeroSearchComponentPartial")
+
+    @await Component.InvokeAsync("LayoutPopularDestinationsComponentPartial")
+
+    @await Component.InvokeAsync("LayoutFeaturedHousesComponentPartial")
+
+    @await Component.InvokeAsync("LayoutCategoriesComponentPartial")
+
+    @await Component.InvokeAsync("LayoutNewHousesComponentPartial")
+
+    <section class="why" data-component="WhyStayholm" aria-labelledby="whyTitle">
+        <div class="wrap why__grid">
+            <div>
+                <h2 class="section__title" id="whyTitle">Neden Stayholm?</h2>
+                <p class="section__lead">İsveç'te ev kiralamayı ilk kez deneyenler için bile kolay ve güvenli hâle getiriyoruz.</p>
+                <ul class="why__list">
+                    <li class="why__item">
+                        <svg class="icon"><use href="#i-shield" /></svg>
+                        <h3>Doğrulanmış ev sahipleri</h3>
+                        <p>Her ev sahibinin kimliği BankID ile doğrulanır; ilanlar yayına girmeden önce incelenir.</p>
+                    </li>
+                    <li class="why__item">
+                        <svg class="icon"><use href="#i-receipt" /></svg>
+                        <h3>Ödeyeceğiniz tutar baştan belli</h3>
+                        <p>Gecelik fiyat temizlik ve hizmet ücretleri dahil gösterilir. Ödeme sayfasında sürpriz yok.</p>
+                    </li>
+                    <li class="why__item">
+                        <svg class="icon"><use href="#i-chat" /></svg>
+                        <h3>Türkçe destek</h3>
+                        <p>Rezervasyon öncesi ve konaklama sırasında destek ekibimize Türkçe ulaşabilirsiniz.</p>
+                    </li>
+                    <li class="why__item">
+                        <svg class="icon"><use href="#i-undo" /></svg>
+                        <h3>Esnek iptal seçenekleri</h3>
+                        <p>Birçok ilanda girişten 7 gün öncesine kadar ücretsiz iptal edebilirsiniz.</p>
+                    </li>
+                </ul>
+            </div>
+            <div class="why__media">
+                <div class="photo fb-forest" style="--img:url('https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1000&q=70')" role="img" aria-label="Ahşap detaylı, aydınlık bir oturma odası"></div>
+                <div class="why__proof">
+                    <span class="avatar" aria-hidden="true">AL</span>
+                    <div><b>Anna Lindqvist</b><small>Ev sahibi, Rättvik</small></div>
+                    <span class="verified"><svg class="icon icon-sm"><use href="#i-check" /></svg>BankID ile doğrulandı</span>
+                </div>
+            </div>
+        </div>
+    </section>
+    @await Component.InvokeAsync("LayoutTestimonialsComponentPartial")
+
+
+    <section class="section" data-component="Faq" aria-labelledby="faqTitle">
+        <div class="wrap faq">
+            <div class="faq__aside">
+                <h2 class="section__title" id="faqTitle">Sıkça sorulan sorular</h2>
+                <p>Aradığınız cevabı bulamazsanız destek ekibimiz Türkçe olarak yardımcı olur.</p>
+                <a href="#" class="btn btn--ghost"><svg class="icon icon-sm"><use href="#i-chat" /></svg>Destekle iletişime geç</a>
+            </div>
+            <div class="faq__list">
+                <details class="faq__item" open>
+                    <summary>Fiyatlar neden İsveç kronu (SEK) olarak gösteriliyor?<svg class="icon"><use href="#i-plus" /></svg></summary>
+                    <p>Ev sahipleri fiyatlarını İsveç kronu olarak belirler. Kartınızdan çekilecek tutar, bankanızın o günkü döviz kuruna göre hesaplanır.</p>
+                </details>
+                <details class="faq__item">
+                    <summary>Ödeme ne zaman alınır?<svg class="icon"><use href="#i-plus" /></svg></summary>
+                    <p>Rezervasyon ev sahibi tarafından onaylandığında ödeme alınır. Ev sahibine ödeme, girişinizden 24 saat sonra aktarılır.</p>
+                </details>
+                <details class="faq__item">
+                    <summary>Rezervasyonumu nasıl iptal ederim?<svg class="icon"><use href="#i-plus" /></svg></summary>
+                    <p>Rezervasyonlarım sayfasından ilgili rezervasyonu açıp "Rezervasyonu iptal et" seçeneğini kullanın. İade tutarı, ilanın iptal koşullarına göre hesaplanır ve iptal öncesinde gösterilir.</p>
+                </details>
+                <details class="faq__item">
+                    <summary>Ev sahibiyle nasıl iletişim kurarım?<svg class="icon"><use href="#i-plus" /></svg></summary>
+                    <p>İlan sayfasındaki "Ev sahibine yaz" butonuyla mesaj gönderebilirsiniz. Rezervasyondan sonra giriş talimatları ve adres de mesajlarınızda görünür.</p>
+                </details>
+                <details class="faq__item">
+                    <summary>Evcil hayvanımla konaklayabilir miyim?<svg class="icon"><use href="#i-plus" /></svg></summary>
+                    <p>Aramada misafir sayısına evcil hayvan eklediğinizde yalnızca evcil hayvan kabul eden ilanlar listelenir.</p>
+                </details>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" data-component="HostCta" aria-labelledby="ctaTitle">
+        <div class="wrap">
+            <div class="cta">
+                <div class="cta__body">
+                    <h2 class="cta__title" id="ctaTitle">Evinizi Stayholm'da kiraya verin</h2>
+                    <p>Yazlığınız, kulübeniz ya da şehirdeki daireniz boş kaldığı haftalarda gelir getirsin.</p>
+                    <ul class="cta__list">
+                        <li><svg class="icon"><use href="#i-check" /></svg>İlan oluşturmak ücretsiz, yalnızca rezervasyon başına komisyon</li>
+                        <li><svg class="icon"><use href="#i-check" /></svg>Takvimi ve fiyatı siz belirlersiniz</li>
+                        <li><svg class="icon"><use href="#i-check" /></svg>Misafirler de kimlik doğrulamasından geçer</li>
+                    </ul>
+                    <div class="cta__actions">
+                        <a href="#" class="btn btn--light">Ev sahibi ol</a>
+                        <a href="#" class="btn btn--outline-light">Nasıl çalışır?</a>
+                    </div>
+                </div>
+                <div class="cta__media">
+                    <div class="photo fb-lake" style="--img:url('https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1200&q=70')" role="img" aria-label="Bahçeli modern bir ev"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
