@@ -1,0 +1,125 @@
+﻿@model List<MYAcademy_StayHolmProject.Dtos.HeroDtos.ResultHeroDto>
+@{
+    ViewData["Title"] = "Hero Yönetimi";
+    Layout = "~/Views/Shared/AdminLayout/Index.cshtml";
+}
+
+<main class="admin__main" id="main">
+    <div class="container">
+        <section class="page-header">
+            <div>
+                <ol class="breadcrumb">
+                    <li><a href="#">Gösterge Paneli</a></li>
+                    <li><a href="#">İçerik Yönetimi</a></li>
+                    <li><span aria-current="page">Hero Yönetimi</span></li>
+                </ol>
+                <h1 class="page-title">Hero Yönetimi</h1>
+                <p class="page-subtitle">Ana sayfada görüntülenen Hero alanlarını buradan yönetebilirsiniz.</p>
+            </div>
+            <div class="page-actions">
+                <a asp-controller="Hero" asp-action="CreateHero" class="btn btn--primary">
+                    <svg class="icon icon-sm"><use href="#i-plus" /></svg>Yeni Hero Ekle
+                </a>
+            </div>
+        </section>
+
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert" style="margin-bottom:20px;background:var(--c-green-50);color:var(--c-green)" role="status">
+                <svg class="icon"><use href="#i-check-circle" /></svg>
+                <span>@TempData["Success"]</span>
+            </div>
+        }
+
+        <section class="card">
+            <div class="card__header">
+                <h2 class="card__title">Hero Listesi</h2>
+                <span class="count-pill">@(Model?.Count ?? 0)</span>
+            </div>
+
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Görsel</th>
+                            <th>Başlık</th>
+                            <th>Açıklama</th>
+                            <th>Durum</th>
+                            <th class="text-right">İşlemler</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            @foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td style="width:136px">
+                                        <img src="@item.HeroBackgroundImageUrl"
+                                             alt="@item.HeroTitle"
+                                             style="width:100px; height:65px; object-fit:cover; border-radius:var(--radius-sm); background:var(--c-bg);" />
+                                    </td>
+
+                                    <td><b style="color:var(--c-ink)">@item.HeroTitle</b></td>
+
+                                    <td style="color:var(--c-muted)">
+                                        @(item.HeroDescription.Length > 70
+                                            ? item.HeroDescription.Substring(0, 70) + "..."
+                                            : item.HeroDescription)
+                                    </td>
+
+                                    <td>
+                                        @if (item.IsActive)
+                                        {
+                                            <span class="badge badge--dot badge--success">Aktif</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge--dot badge--neutral">Pasif</span>
+                                        }
+                                    </td>
+
+                                    <td class="text-right">
+                                        <div class="row-actions">
+                                            <a asp-controller="Hero"
+                                               asp-action="UpdateHero"
+                                               asp-route-id="@item.HeroId"
+                                               class="action-btn"
+                                               title="Düzenle"
+                                               aria-label="Düzenle">
+                                                <svg class="icon icon-sm"><use href="#i-edit" /></svg>
+                                            </a>
+
+                                            <form asp-controller="Hero"
+                                                  asp-action="DeleteHero"
+                                                  asp-route-id="@item.HeroId"
+                                                  method="post"
+                                                  style="display:inline;"
+                                                  onsubmit="return confirm('Bu Hero kaydını silmek istediğinize emin misiniz?');">
+                                                <button type="submit" class="action-btn action-btn--danger" title="Sil" aria-label="Sil">
+                                                    <svg class="icon icon-sm"><use href="#i-trash" /></svg>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr class="table-empty">
+                                <td colspan="5">
+                                    <b>Henüz Hero kaydı bulunmuyor.</b>
+                                    <a asp-controller="Hero" asp-action="CreateHero" class="btn btn--secondary btn--sm" style="margin-top:12px">
+                                        <svg class="icon icon-sm"><use href="#i-plus" /></svg>Yeni Hero Ekle
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>

@@ -158,4 +158,23 @@
                 closeMenus();
             }));
         })();
- 
+ document.querySelectorAll(".hero-slider").forEach(slider => {
+    const slides = slider.querySelectorAll(".hero-slide");
+
+    if (slides.length <= 1) {
+        slides[0]?.classList.add("active");
+        return;
+    }
+
+    let currentIndex = 0;
+
+    slides[currentIndex].classList.add("active");
+
+    setInterval(() => {
+        slides[currentIndex].classList.remove("active");
+
+        currentIndex = (currentIndex + 1) % slides.length;
+
+        slides[currentIndex].classList.add("active");
+    }, 5000);
+});

@@ -16,6 +16,7 @@ builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IReservationService, ReservationService>();
 builder.Services.AddScoped<IHouseService, HouseService>();
+builder.Services.AddScoped<IHeroService, HeroService>();
 /* Bu Kod Satırı Bizim Yerimize New leme işlemini gerçekleştiriyor . Bu sayede biz new leme işlemini yapmıyoruz. */
 
 builder.Services.AddControllersWithViews();
@@ -34,7 +35,7 @@ app.UseRouting();
 
 app.UseAuthorization();
 
-app.MapStaticAssets();
+app.MapStaticAssets(); 
 
 app.MapControllerRoute(
     name: "default",

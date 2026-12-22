@@ -1,0 +1,74 @@
+﻿@model MYAcademy_StayHolmProject.Dtos.HeroDtos.CreateHeroDto
+
+@{
+    ViewData["Title"] = "Yeni Hero Ekle";
+    Layout = "~/Views/Shared/AdminLayout/Index.cshtml";
+}
+
+<main class="admin__main" id="main">
+    <div class="container">
+        <section class="page-header">
+            <div>
+                <ol class="breadcrumb">
+                    <li><a href="#">Gösterge Paneli</a></li>
+                    <li><a href="#">İçerik Yönetimi</a></li>
+                    <li><a asp-controller="Hero" asp-action="HeroList">Hero Yönetimi</a></li>
+                    <li><span aria-current="page">Yeni Hero Ekle</span></li>
+                </ol>
+                <h1 class="page-title">Yeni Hero Ekle</h1>
+                <p class="page-subtitle">Ana sayfada gösterilecek yeni Hero alanını oluşturun.</p>
+            </div>
+            <div class="page-actions">
+                <a asp-controller="Hero" asp-action="HeroList" class="btn btn--secondary">
+                    <svg class="icon icon-sm"><use href="#i-chevron-left" /></svg>Listeye Dön
+                </a>
+            </div>
+        </section>
+
+        <form asp-controller="Hero" asp-action="CreateHero" method="post" class="card">
+            <div class="card__header">
+                <h2 class="card__title">Hero Bilgileri</h2>
+            </div>
+
+            <div class="form-grid" style="padding:0 22px 22px">
+                <div class="field span-2">
+                    <label asp-for="HeroTitle" class="field__label">Hero Başlığı</label>
+                    <input asp-for="HeroTitle" class="input"
+                           placeholder="Örn: Hayalinizdeki tatili keşfedin." />
+                    <span asp-validation-for="HeroTitle" class="field__error"></span>
+                </div>
+
+                <div class="field span-2">
+                    <label asp-for="HeroDescription" class="field__label">Hero Açıklaması</label>
+                    <textarea asp-for="HeroDescription" class="textarea"
+                              rows="4"
+                              placeholder="Hero açıklamasını giriniz."></textarea>
+                    <span asp-validation-for="HeroDescription" class="field__error"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="HeroBackgroundImageUrl" class="field__label">Arka Plan Görsel URL</label>
+                    <input asp-for="HeroBackgroundImageUrl" class="input"
+                           placeholder="https://..." />
+                    <span asp-validation-for="HeroBackgroundImageUrl" class="field__error"></span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="HeroFeaturedHouseId" class="field__label">Öne Çıkarılacak Ev ID (Opsiyonel)</label>
+                    <input asp-for="HeroFeaturedHouseId" class="input"
+                           placeholder="MongoDB House ID" />
+                    <span asp-validation-for="HeroFeaturedHouseId" class="field__error"></span>
+                </div>
+            </div>
+
+            <div class="card__footer" style="justify-content:flex-end">
+                <a asp-controller="Hero" asp-action="HeroList" class="btn btn--secondary">
+                    Vazgeç
+                </a>
+                <button type="submit" class="btn btn--primary">
+                    <svg class="icon icon-sm"><use href="#i-check" /></svg>Hero Oluştur
+                </button>
+            </div>
+        </form>
+    </div>
+</main>

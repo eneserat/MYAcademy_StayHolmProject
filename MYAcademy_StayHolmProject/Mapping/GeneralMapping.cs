@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using MYAcademy_StayHolmProject.Dtos.AppUserDtos;
 using MYAcademy_StayHolmProject.Dtos.CategoryDtos;
+using MYAcademy_StayHolmProject.Dtos.HeroDtos;
 using MYAcademy_StayHolmProject.Dtos.HouseDtos;
 using MYAcademy_StayHolmProject.Dtos.ReservationDtos;
 using MYAcademy_StayHolmProject.Dtos.ReviewDtos;
@@ -38,6 +39,12 @@ namespace MYAcademy_StayHolmProject.Mapping
             CreateMap<AppUser,UpdateAppUserDto>().ReverseMap();
             CreateMap<AppUser,ResultAppUserDto>().ReverseMap();
             CreateMap<AppUser,GetByIdAppUserDto>().ReverseMap();
+
+            CreateMap<Hero,CreateHeroDto>().ReverseMap();
+            CreateMap<Hero,UpdateHeroDto>().ReverseMap();
+            CreateMap<Hero,ResultHeroDto>().ReverseMap();
+            CreateMap<Hero, GetByIdHeroDto>().ReverseMap();
+
 
         }
     }

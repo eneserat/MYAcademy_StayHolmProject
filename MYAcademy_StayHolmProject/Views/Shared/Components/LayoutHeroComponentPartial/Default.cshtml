@@ -1,19 +1,20 @@
-﻿<main id="main">
-    <section class="hero" data-component="Hero" style="--hero-img:url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2000&q=75')">
-        <div class="wrap hero__inner">
-            <h1 class="hero__title">Göl kıyısında uyanmak için bir hafta sonu yeter.</h1>
-            <p class="hero__lead">İsveç'in kır evlerini, takımada yazlıklarını, dağ kulübelerini ve şehir dairelerini tek yerde bulun. Ev sahipleri BankID ile doğrulanır, fiyatlar temizlik ücreti dahil gösterilir.</p>
-        </div>
-        <div class="hero__pin">
-            <span class="hero__pin-dot" aria-hidden="true"></span>
-            <span class="hero__pin-line" aria-hidden="true"></span>
-            <a href="#" class="hero__pin-card">
-                <small>Fotoğraftaki ev</small>
-                <b>Göl kenarında kırmızı kır evi</b>
-                <span class="hero__pin-meta"><span>Rättvik, Dalarna</span><strong>1.850 SEK / gece</strong></span>
-            </a>
-        </div>
-    </section>
+﻿@model List<MYAcademy_StayHolmProject.Dtos.HeroDtos.ResultHeroDto>
+<main id="main">
+    <div class="hero-slider">
+        @foreach (var item in Model)
+        {
+            <section class="hero hero-slide"
+                     data-component="Hero"
+                     style="--hero-img:url('@item.HeroBackgroundImageUrl')">
+
+                <div class="wrap hero__inner">
+                    <h1 class="hero__title">@item.HeroTitle</h1>
+                    <p class="hero__lead">@item.HeroDescription</p>
+                </div>
+
+            </section>
+        }
+    </div>
     @if (BodyContent != null)
     {
         @RenderBody()

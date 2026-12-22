@@ -4323,4 +4323,27 @@ button {
         scroll-behavior: auto !important
     }
 }
+.hero-slider {
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-slide {
+    display: none;
+}
+
+    .hero-slide.active {
+        display: flex;
+        animation: heroFade 0.8s ease-in-out;
+    }
+
+@keyframes heroFade {
+    from {
+        opacity: 0.5;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
 

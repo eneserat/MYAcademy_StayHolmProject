@@ -1,0 +1,137 @@
+﻿@model MYAcademy_StayHolmProject.Dtos.HeroDtos.UpdateHeroDto
+
+@{
+    ViewData["Title"] = "Hero Güncelle";
+    Layout = "~/Views/Shared/AdminLayout/Index.cshtml";
+}
+
+<div class="admin-content">
+
+    <div class="page-header">
+        <div>
+            <h1>Hero Güncelle</h1>
+            <p>Ana sayfada görüntülenen Hero içeriğini düzenleyin.</p>
+        </div>
+
+        <a asp-controller="Hero"
+           asp-action="HeroList"
+           class="btn btn-secondary">
+            Listeye Dön
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+
+            <form asp-controller="Hero"
+                  asp-action="UpdateHero"
+                  method="post">
+
+                <input type="hidden" asp-for="HeroId" />
+
+                <div class="mb-4">
+                    <label asp-for="HeroTitle" class="form-label">
+                        Hero Başlığı
+                    </label>
+
+                    <input asp-for="HeroTitle"
+                           class="form-control"
+                           placeholder="Hero başlığını giriniz." />
+
+                    <span asp-validation-for="HeroTitle"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="HeroDescription" class="form-label">
+                        Hero Açıklaması
+                    </label>
+
+                    <textarea asp-for="HeroDescription"
+                              class="form-control"
+                              rows="4"
+                              placeholder="Hero açıklamasını giriniz."></textarea>
+
+                    <span asp-validation-for="HeroDescription"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="HeroBackgroundImageUrl" class="form-label">
+                        Arka Plan Görsel URL
+                    </label>
+
+                    <input asp-for="HeroBackgroundImageUrl"
+                           class="form-control"
+                           id="heroImageUrl"
+                           placeholder="https://..." />
+
+                    <span asp-validation-for="HeroBackgroundImageUrl"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">Mevcut Görsel Önizlemesi</label>
+
+                    <div>
+                        <img id="heroImagePreview"
+                             src="@Model.HeroBackgroundImageUrl"
+                             alt="Hero görseli"
+                             style="width:100%; max-width:500px; height:220px; object-fit:cover; border-radius:12px;" />
+                    </div>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="HeroFeaturedHouseId" class="form-label">
+                        Öne Çıkarılacak Ev ID
+                    </label>
+
+                    <input asp-for="HeroFeaturedHouseId"
+                           class="form-control"
+                           placeholder="Opsiyonel - MongoDB House ID" />
+
+                    <span asp-validation-for="HeroFeaturedHouseId"
+                          class="text-danger"></span>
+                </div>
+
+                <div class="mb-4">
+                    <div class="form-check">
+                        <input asp-for="IsActive"
+                               class="form-check-input" />
+
+                        <label asp-for="IsActive" class="form-check-label">
+                            Hero Aktif
+                        </label>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        Değişiklikleri Kaydet
+                    </button>
+
+                    <a asp-controller="Hero"
+                       asp-action="HeroList"
+                       class="btn btn-secondary">
+                        İptal
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        const imageInput = document.getElementById("heroImageUrl");
+        const imagePreview = document.getElementById("heroImagePreview");
+
+        imageInput.addEventListener("input", function () {
+            imagePreview.src = this.value;
+        });
+    </script>
+}

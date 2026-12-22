@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace MYAcademy_StayHolmProject.Dtos.CategoryDtos
+namespace MYAcademy_StayHolmProject.Dtos.HeroDtos
 {
     public class CreateHeroDto
     {
