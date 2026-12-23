@@ -9,5 +9,6 @@ namespace MYAcademy_StayHolmProject.Services.Abstract
         Task UpdateCategoryAsync(UpdateCategoryDto updateCategoryDto);  
         Task DeleteCategoryAsync(string id);
         Task<GetByIdCategoryDto> GetByIdCategoryAsync(string id);
+        Task<List<ResultCategoryDto>> GetActiveCategoriesAsync();
     }
 }

@@ -1,83 +1,115 @@
 ﻿<header class="site-header" id="siteHeader" data-component="Navbar" data-transparent="true" data-auth="guest">
-    <div class="wrap nav">
-        <a href="#" class="brand" aria-label="Stayholm ana sayfa">
-            <svg class="brand__logo" aria-hidden="true"><use href="#logo" /></svg>
-            <span class="brand__name">Stayholm</span>
-        </a>
+	<div class="wrap nav">
+		<a href="#" class="brand" aria-label="Stayholm ana sayfa">
+			<svg class="brand__logo" aria-hidden="true"><use href="#logo" /></svg>
+			<span class="brand__name">Stayholm</span>
+		</a>
 
-        <nav class="nav__links" aria-label="Ana menü">
-            <a href="#" class="nav__link" aria-current="page">Keşfet</a>
-            <a href="#" class="nav__link">Konaklama İlanları</a>
-            <a href="#" class="nav__link">Kategoriler</a>
-            <a href="#" class="nav__link">Favorilerim <span class="count" data-fav-count data-empty="false">2</span></a>
-            <a href="#" class="nav__link">Hakkımızda</a>
-        </nav>
+		<nav class="nav__links" aria-label="Ana menü">
+			<a href="#" class="nav__link" aria-current="page">Keşfet</a>
+			<a href="/LayoutHouse/Index/" class="nav__link">Konaklama İlanları</a>
+			<a asp-controller="LayoutCategory" asp-action="Index" class="nav__link">
+				Kategoriler
+			</a>
+			<a href="#" class="nav__link">Favorilerim <span class="count" data-fav-count data-empty="false">2</span></a>
+			<a href="#" class="nav__link">Hakkımızda</a>
+		</nav>
 
-        <div class="nav__end">
-            <div class="menu menu--lang" data-menu>
-                <button type="button" class="menu__btn" aria-expanded="false" aria-haspopup="true" aria-label="Dil seçimi: Türkçe">
-                    <svg class="icon icon-sm"><use href="#i-globe" /></svg><span data-lang-label>TR</span><svg class="icon icon-sm chev"><use href="#i-chevron-down" /></svg>
-                </button>
-                <div class="menu__panel" role="menu" style="min-width:180px">
-                    <button type="button" class="menu__item" role="menuitemradio" aria-checked="true" data-lang="tr">Türkçe</button>
-                    <button type="button" class="menu__item" role="menuitemradio" aria-checked="false" data-lang="en">English</button>
-                </div>
-            </div>
+		<div class="nav__end">
+			<div class="menu menu--lang" data-menu>
+				<button type="button" class="menu__btn" aria-expanded="false" aria-haspopup="true" aria-label="Dil seçimi: Türkçe">
+					<svg class="icon icon-sm"><use href="#i-globe" /></svg><span data-lang-label>TR</span><svg class="icon icon-sm chev"><use href="#i-chevron-down" /></svg>
+				</button>
+				<div class="menu__panel" role="menu" style="min-width:180px">
+					<button type="button" class="menu__item" role="menuitemradio" aria-checked="true" data-lang="tr">Türkçe</button>
+					<button type="button" class="menu__item" role="menuitemradio" aria-checked="false" data-lang="en">English</button>
+				</div>
+			</div>
 
-            <div class="auth-guest" style="display:flex;gap:8px">
-                <a href="#" class="btn btn--ghost btn--sm">Giriş yap</a>
-                <a href="#" class="btn btn--primary btn--sm">Kayıt ol</a>
-            </div>
+			<div class="auth-guest" style="display:flex;gap:8px">
+				@if (User.Identity != null && User.Identity.IsAuthenticated)
+				{
+					<a asp-controller="Profile" asp-action="Index" class="btn btn--ghost btn--sm">
+						Profilim
+					</a>
 
-            <div class="menu auth-user" data-menu>
-                <button type="button" class="menu__btn" aria-expanded="false" aria-haspopup="true" style="padding-left:4px">
-                    <span class="avatar" aria-hidden="true">EE</span><span>Enes</span><svg class="icon icon-sm chev"><use href="#i-chevron-down" /></svg>
-                </button>
-                <div class="menu__panel" role="menu">
-                    <div class="menu__head"><b>Enes Erat</b><small>enes@ornek.com</small></div>
-                    <a href="#" class="menu__item" role="menuitem"><svg class="icon"><use href="#i-user" /></svg>Profilim</a>
-                    <a href="#" class="menu__item" role="menuitem"><svg class="icon"><use href="#i-booking" /></svg>Rezervasyonlarım</a>
-                    <a href="#" class="menu__item" role="menuitem"><svg class="icon"><use href="#i-heart" /></svg>Favorilerim<span class="count" data-fav-count data-empty="false">2</span></a>
-                    <a href="#" class="menu__item" role="menuitem"><svg class="icon"><use href="#i-settings" /></svg>Hesap ayarları</a>
-                    <div class="menu__sep"></div>
-                    <button type="button" class="menu__item menu__item--danger" role="menuitem"><svg class="icon"><use href="#i-logout" /></svg>Çıkış yap</button>
-                </div>
-            </div>
+					<form asp-controller="Auth" asp-action="Logout" method="post" style="margin:0">
+						<button type="submit" class="btn btn--primary btn--sm">
+							Çıkış Yap
+						</button>
+					</form>
+				}
+				else
+				{
+					<a asp-controller="Auth" asp-action="Login" class="btn btn--ghost btn--sm">
+						Giriş Yap
+					</a>
 
-            <button type="button" class="nav__burger" id="navBurger" aria-label="Menüyü aç" aria-controls="navDrawer" aria-expanded="false">
-                <svg class="icon"><use href="#i-menu" /></svg>
-            </button>
-        </div>
-    </div>
+					<a asp-controller="Auth" asp-action="Register" class="btn btn--primary btn--sm">
+						Kayıt Ol
+					</a>
+				}
+			</div>
+
+			<div class="menu auth-user" data-menu>
+				<button type="button" class="menu__btn" aria-expanded="false" aria-haspopup="true" style="padding-left:4px">
+					<span class="avatar" aria-hidden="true">EE</span><span>Enes</span><svg class="icon icon-sm chev"><use href="#i-chevron-down" /></svg>
+				</button>
+				<div class="menu__panel" role="menu">
+					<div class="menu__head"><b>Enes Erat</b><small>enes@ornek.com</small></div>
+					<a href="#" class="menu__item" role="menuitem"><svg class="icon"><use href="#i-user" /></svg>Profilim</a>
+					<a href="#" class="menu__item" role="menuitem"><svg class="icon"><use href="#i-booking" /></svg>Rezervasyonlarım</a>
+					<a href="#" class="menu__item" role="menuitem"><svg class="icon"><use href="#i-heart" /></svg>Favorilerim<span class="count" data-fav-count data-empty="false">2</span></a>
+					<a href="#" class="menu__item" role="menuitem"><svg class="icon"><use href="#i-settings" /></svg>Hesap ayarları</a>
+					<div class="menu__sep"></div>
+					<button type="button" class="menu__item menu__item--danger" role="menuitem"><svg class="icon"><use href="#i-logout" /></svg>Çıkış yap</button>
+				</div>
+			</div>
+
+			<button type="button" class="nav__burger" id="navBurger" aria-label="Menüyü aç" aria-controls="navDrawer" aria-expanded="false">
+				<svg class="icon"><use href="#i-menu" /></svg>
+			</button>
+		</div>
+	</div>
 </header>
 
 <div class="drawer" id="navDrawer" data-component="Navbar" data-auth="guest" aria-hidden="true">
-    <div class="drawer__backdrop" data-drawer-close></div>
-    <div class="drawer__panel" role="dialog" aria-modal="true" aria-label="Menü">
-        <div class="drawer__head">
-            <a href="#" class="brand" aria-label="Stayholm ana sayfa"><svg class="brand__logo" aria-hidden="true"><use href="#logo" /></svg><span class="brand__name">Stayholm</span></a>
-            <button type="button" class="round-btn" data-drawer-close aria-label="Menüyü kapat"><svg class="icon"><use href="#i-x" /></svg></button>
-        </div>
-        <nav class="drawer__nav" aria-label="Mobil menü">
-            <a href="#" class="drawer__link" aria-current="page"><svg class="icon"><use href="#i-compass" /></svg>Keşfet</a>
-            <a href="#" class="drawer__link"><svg class="icon"><use href="#i-home" /></svg>Konaklama İlanları</a>
-            <a href="#" class="drawer__link"><svg class="icon"><use href="#i-grid" /></svg>Kategoriler</a>
-            <a href="#" class="drawer__link"><svg class="icon"><use href="#i-heart" /></svg>Favorilerim<span class="count" data-fav-count data-empty="false">2</span></a>
-            <a href="#" class="drawer__link"><svg class="icon"><use href="#i-info" /></svg>Hakkımızda</a>
-        </nav>
-        <div class="drawer__foot">
-            <div class="lang-switch" role="group" aria-label="Dil">
-                <button type="button" aria-pressed="true" data-lang="tr">Türkçe</button>
-                <button type="button" aria-pressed="false" data-lang="en">English</button>
-            </div>
-            <div class="drawer__auth auth-guest">
-                <a href="#" class="btn btn--ghost">Giriş yap</a>
-                <a href="#" class="btn btn--primary">Kayıt ol</a>
-            </div>
-            <div class="auth-user" style="display:grid;gap:12px">
-                <div class="drawer__user"><span class="avatar" aria-hidden="true">EE</span><div><b>Enes Erat</b><small>Profilim ve rezervasyonlarım</small></div></div>
-                <button type="button" class="btn btn--ghost"><svg class="icon icon-sm"><use href="#i-logout" /></svg>Çıkış yap</button>
-            </div>
-        </div>
-    </div>
+	<div class="drawer__backdrop" data-drawer-close></div>
+	<div class="drawer__panel" role="dialog" aria-modal="true" aria-label="Menü">
+		<div class="drawer__head">
+			<a href="#" class="brand" aria-label="Stayholm ana sayfa"><svg class="brand__logo" aria-hidden="true"><use href="#logo" /></svg><span class="brand__name">Stayholm</span></a>
+			<button type="button" class="round-btn" data-drawer-close aria-label="Menüyü kapat"><svg class="icon"><use href="#i-x" /></svg></button>
+		</div>
+		<nav class="drawer__nav" aria-label="Mobil menü">
+			<a href="#" class="drawer__link" aria-current="page"><svg class="icon"><use href="#i-compass" /></svg>Keşfet</a>
+			<a href="#" class="drawer__link"><svg class="icon"><use href="#i-home" /></svg>Konaklama İlanları</a>
+			<a href="#" class="drawer__link"><svg class="icon"><use href="#i-grid" /></svg>Kategoriler</a>
+			<a href="#" class="drawer__link"><svg class="icon"><use href="#i-heart" /></svg>Favorilerim<span class="count" data-fav-count data-empty="false">2</span></a>
+			<a href="#" class="drawer__link"><svg class="icon"><use href="#i-info" /></svg>Hakkımızda</a>
+		</nav>
+		<div class="drawer__foot">
+			<div class="lang-switch" role="group" aria-label="Dil">
+				<button type="button" aria-pressed="true" data-lang="tr">Türkçe</button>
+				<button type="button" aria-pressed="false" data-lang="en">English</button>
+			</div>
+			<div class="drawer__auth auth-guest">
+				@if (User.Identity != null && User.Identity.IsAuthenticated)
+				{
+					<a asp-controller="Profile" asp-action="Index" class="btn btn--ghost">Profilim</a>
+					<form asp-controller="Auth" asp-action="Logout" method="post" style="margin:0;display:grid">
+						<button type="submit" class="btn btn--primary">Çıkış Yap</button>
+					</form>
+				}
+				else
+				{
+					<a asp-controller="Auth" asp-action="Login" class="btn btn--ghost">Giriş yap</a>
+					<a asp-controller="Auth" asp-action="Register" class="btn btn--primary">Kayıt ol</a>
+				}
+			</div>
+			<div class="auth-user" style="display:grid;gap:12px">
+				<div class="drawer__user"><span class="avatar" aria-hidden="true">EE</span><div><b>Enes Erat</b><small>Profilim ve rezervasyonlarım</small></div></div>
+				<button type="button" class="btn btn--ghost"><svg class="icon icon-sm"><use href="#i-logout" /></svg>Çıkış yap</button>
+			</div>
+		</div>
+	</div>
 </div>

@@ -1,12 +1,12 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using AspNetCore.Identity.Mongo.Model;
+using Microsoft.AspNetCore.Identity;
 using MongoDB.Bson.Serialization.Attributes;
 
 namespace MYAcademy_StayHolmProject.Entities
 {
-    public class AppUser:IdentityUser
+    public class AppUser:MongoUser<string>
     {
-        [BsonId]
-        [BsonRepresentation(MongoDB.Bson.BsonType.ObjectId)]
+       
         public string Name { get; set; }
         public string Surname { get; set; }
         public string? Country { get; set; }

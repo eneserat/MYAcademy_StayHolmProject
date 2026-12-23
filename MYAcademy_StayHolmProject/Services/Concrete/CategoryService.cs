@@ -49,5 +49,10 @@ namespace MYAcademy_StayHolmProject.Services.Concrete
            var value = _mapper.Map<Category>(updateCategoryDto);
               await _categoryCollection.FindOneAndReplaceAsync(x=>x.CategoryId==value.CategoryId,value);
         }
+        public async Task<List<ResultCategoryDto>> GetActiveCategoriesAsync()
+        {
+            var values = await _categoryCollection.Find(x => x.IsActive).ToListAsync();
+            return _mapper.Map<List<ResultCategoryDto>>(values);
+        }
     }
 }

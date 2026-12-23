@@ -1,0 +1,81 @@
+﻿@model MYAcademy_StayHolmProject.Dtos.AppUserDtos.RegisterDto
+
+@{
+    ViewData["Title"] = "Kayıt Ol";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"] · Stayholm</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    @await Component.InvokeAsync("LayoutScriptsComponentPartial")
+</head>
+<body>
+    @await Component.InvokeAsync("LayoutSvgIconComponentPartial")
+
+    @await Component.InvokeAsync("LayoutNavbarComponentPartial")
+
+    <main id="main" class="au-page">
+        <section class="au-card au-card--wide">
+            <div class="au-head">
+                <h1>Stayholm'a Katıl</h1>
+                <p>Yeni hesabını oluştur.</p>
+            </div>
+
+            <form asp-controller="Auth" asp-action="Register" method="post" class="au-form">
+                <div asp-validation-summary="All" class="au-summary"></div>
+
+                <div class="au-row">
+                    <div class="au-field">
+                        <label asp-for="Name" class="au-label">Ad</label>
+                        <input asp-for="Name" class="au-input" placeholder="Adın" autocomplete="given-name" />
+                        <span asp-validation-for="Name" class="au-error"></span>
+                    </div>
+
+                    <div class="au-field">
+                        <label asp-for="Surname" class="au-label">Soyad</label>
+                        <input asp-for="Surname" class="au-input" placeholder="Soyadın" autocomplete="family-name" />
+                        <span asp-validation-for="Surname" class="au-error"></span>
+                    </div>
+                </div>
+
+                <div class="au-field">
+                    <label asp-for="Email" class="au-label">E-posta</label>
+                    <input asp-for="Email" class="au-input" placeholder="ornek@mail.com" autocomplete="email" />
+                    <span asp-validation-for="Email" class="au-error"></span>
+                </div>
+
+                <div class="au-row">
+                    <div class="au-field">
+                        <label asp-for="Password" class="au-label">Şifre</label>
+                        <input asp-for="Password" class="au-input" placeholder="En az 8 karakter" autocomplete="new-password" />
+                        <span asp-validation-for="Password" class="au-error"></span>
+                    </div>
+
+                    <div class="au-field">
+                        <label asp-for="ConfirmPassword" class="au-label">Şifre Tekrarı</label>
+                        <input asp-for="ConfirmPassword" class="au-input" placeholder="Şifreni tekrar gir" autocomplete="new-password" />
+                        <span asp-validation-for="ConfirmPassword" class="au-error"></span>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn--primary au-submit">
+                    Kayıt Ol
+                </button>
+            </form>
+
+            <p class="au-alt">
+                Zaten hesabın var mı?
+                <a asp-controller="Auth" asp-action="Login">Giriş Yap</a>
+            </p>
+        </section>
+    </main>
+
+    @await Component.InvokeAsync("LayoutFooterComponentPartial")
+</body>
+</html>

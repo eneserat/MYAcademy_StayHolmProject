@@ -9,5 +9,6 @@ namespace MYAcademy_StayHolmProject.Services.Abstract
         Task UpdateHouseAsync(UpdateHouseDto updateHouseDto);
         Task DeleteHouseAsync(string id);
         Task<GetByIdHouseDto> GetByIdHouseAsync(string id);
+        Task<List<ResultHouseDto>> GetActiveHousesAsync();
     }
 }

@@ -1,0 +1,111 @@
+﻿@model List<MYAcademy_StayHolmProject.Dtos.HouseDtos.ResultHouseDto>
+@{
+    ViewData["Title"] = "Konaklama İlanları";
+    Layout = null;
+    var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    var count = Model?.Count ?? 0;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"] · Stayholm</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    @await Component.InvokeAsync("LayoutScriptsComponentPartial")
+</head>
+<body>
+    @await Component.InvokeAsync("LayoutSvgIconComponentPartial")
+
+    @await Component.InvokeAsync("LayoutNavbarComponentPartial")
+
+    <main id="main">
+        <section class="lh-hero">
+            <div class="wrap">
+                <h1 class="lh-hero__title">Konaklayacağınız yeri keşfedin</h1>
+                <p class="lh-hero__lead">Kır evlerinden şehir dairelerine, size uygun konaklamayı bulun ve bir sonraki tatilinizi planlayın.</p>
+            </div>
+        </section>
+
+        <section class="lh-section" aria-labelledby="lhTitle">
+            <div class="wrap">
+                <div class="section__head">
+                    <div>
+                        <h2 class="section__title" id="lhTitle">Konaklama İlanları</h2>
+                        <p class="section__lead">Size uygun konaklama seçeneklerini inceleyin.</p>
+                    </div>
+                    <span class="lh-count"><svg class="icon"><use href="#i-home" /></svg>@count ilan bulundu</span>
+                </div>
+
+                @if (Model != null && Model.Any())
+                {
+                    <div class="stay-grid lh-grid">
+                        @foreach (var item in Model)
+                        {
+                            var cover = item.ImageUrls?.FirstOrDefault(u => !string.IsNullOrWhiteSpace(u));
+
+                            <article class="stay">
+                                <div class="stay__media">
+                                    @if (cover != null)
+                                    {
+                                        <div class="photo fb-lake" style="--img:url('@cover')" role="img" aria-label="@item.Title"></div>
+                                    }
+                                    else
+                                    {
+                                        <div class="photo fb-lake" role="img" aria-label="@item.Title"></div>
+                                    }
+                                    @if (item.IsFeatured)
+                                    {
+                                        <span class="stay__badge"><svg class="icon"><use href="#i-star" /></svg>Öne çıkan</span>
+                                    }
+                                </div>
+                                <button type="button" class="stay__fav" aria-pressed="false" aria-label="@item.Title ilanını favorilere ekle"><svg class="icon"><use href="#i-heart" /></svg></button>
+                                <div class="stay__body">
+                                    <div class="stay__top">
+                                        <h3 class="stay__title">
+                                            <a asp-controller="LayoutHouse" asp-action="Detail" asp-route-id="@item.HouseId">@item.Title</a>
+                                        </h3>
+                                        @if (item.ReviewCount > 0 || item.Rating > 0)
+                                        {
+                                            <span class="stay__rating">
+                                                <svg class="icon"><use href="#i-star" /></svg>@item.Rating.ToString("0.0", tr)
+                                                @if (item.ReviewCount > 0)
+                                                {
+                                                    <small>(@item.ReviewCount)</small>
+                                                }
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="stay__rating"><small>Yeni</small></span>
+                                        }
+                                    </div>
+                                    <p class="stay__loc">@item.District, @item.City</p>
+                                    <ul class="stay__facts">
+                                        <li><svg class="icon"><use href="#i-users" /></svg>@item.GuestCapacity misafir</li>
+                                        <li><svg class="icon"><use href="#i-bed" /></svg>@item.BedroomCount yatak odası, @item.BathroomCount banyo</li>
+                                    </ul>
+                                    <p class="stay__price"><b>@item.PricePerNight.ToString("N0", tr) SEK</b> gecelik</p>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="lh-empty">
+                        <span class="lh-empty__icon"><svg class="icon"><use href="#c-stuga" /></svg></span>
+                        <h3>Henüz konaklama ilanı bulunmuyor.</h3>
+                        <p>Yeni evler eklendikçe burada listelenecek. Daha sonra tekrar göz atabilirsiniz.</p>
+                        <a href="/Layout/Index" class="btn btn--primary">Ana sayfaya dön</a>
+                    </div>
+                }
+            </div>
+        </section>
+    </main>
+
+    @await Component.InvokeAsync("LayoutFooterComponentPartial")
+</body>
+</html>

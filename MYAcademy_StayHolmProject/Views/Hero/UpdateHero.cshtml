@@ -123,15 +123,11 @@
     </div>
 </div>
 
-@section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+<script>
+    const imageInput = document.getElementById("heroImageUrl");
+    const imagePreview = document.getElementById("heroImagePreview");
 
-    <script>
-        const imageInput = document.getElementById("heroImageUrl");
-        const imagePreview = document.getElementById("heroImagePreview");
-
-        imageInput.addEventListener("input", function () {
-            imagePreview.src = this.value;
-        });
-    </script>
-}
+    imageInput.addEventListener("input", function () {
+        imagePreview.src = this.value;
+    });
+</script>

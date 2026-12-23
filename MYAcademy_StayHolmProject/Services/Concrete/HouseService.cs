@@ -59,7 +59,14 @@ namespace MYAcademy_StayHolmProject.Services.Concrete
             var values = await _houseCollection.Find(x=>true).ToListAsync();
             return _mapper.Map<List<ResultHouseDto>>(values);
         }
+        public async Task<List<ResultHouseDto>> GetActiveHousesAsync()
+        {
+            var values = await _houseCollection
+                .Find(x => x.IsActive)
+                .ToListAsync();
 
+            return _mapper.Map<List<ResultHouseDto>>(values);
+        }
 
 
         public async Task<GetByIdHouseDto> GetByIdHouseAsync(string id)

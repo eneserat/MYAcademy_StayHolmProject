@@ -1,23 +1,38 @@
-﻿using MYAcademy_StayHolmProject.Services.Abstract;
+﻿
+using AspNetCore.Identity.Mongo;
+using MYAcademy_StayHolmProject.Entities;
+using MYAcademy_StayHolmProject.Services.Abstract;
 using MYAcademy_StayHolmProject.Services.Concrete;
 using MYAcademy_StayHolmProject.Settings;
 
 var builder = WebApplication.CreateBuilder(args);
 
-
 builder.Services.Configure<DatabaseSettings>(
     builder.Configuration.GetSection("DatabaseSettingsKey"));
 
+var databaseSettings = builder.Configuration
+    .GetSection("DatabaseSettingsKey")
+    .Get<DatabaseSettings>();
+
+builder.Services.AddIdentityMongoDbProvider<AppUser, AppRole, string>(
+    identity =>
+    {
+        identity.Password.RequiredLength = 8;
+        identity.User.RequireUniqueEmail = true;
+    },
+    mongo =>
+    {
+        mongo.ConnectionString =
+            $"{databaseSettings.ConnectionString}/{databaseSettings.DatabaseName}";
+    });
 
 builder.Services.AddAutoMapper(typeof(Program));
-
 
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 builder.Services.AddScoped<IReservationService, ReservationService>();
 builder.Services.AddScoped<IHouseService, HouseService>();
 builder.Services.AddScoped<IHeroService, HeroService>();
-/* Bu Kod Satırı Bizim Yerimize New leme işlemini gerçekleştiriyor . Bu sayede biz new leme işlemini yapmıyoruz. */
 
 builder.Services.AddControllersWithViews();
 
@@ -33,9 +48,10 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapStaticAssets(); 
+app.MapStaticAssets();
 
 app.MapControllerRoute(
     name: "default",
@@ -43,4 +59,3 @@ app.MapControllerRoute(
     .WithStaticAssets();
 
 app.Run();
-

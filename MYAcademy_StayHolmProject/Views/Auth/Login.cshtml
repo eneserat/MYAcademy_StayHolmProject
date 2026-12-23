@@ -1,0 +1,64 @@
+﻿@model MYAcademy_StayHolmProject.Dtos.AppUserDtos.LoginDto
+
+@{
+    ViewData["Title"] = "Giriş Yap";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"] · Stayholm</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    @await Component.InvokeAsync("LayoutScriptsComponentPartial")
+</head>
+<body>
+    @await Component.InvokeAsync("LayoutSvgIconComponentPartial")
+
+    @await Component.InvokeAsync("LayoutNavbarComponentPartial")
+
+    <main id="main" class="au-page">
+        <section class="au-card">
+            <div class="au-head">
+                <h1>Tekrar Hoş Geldin</h1>
+                <p>Stayholm hesabına giriş yap.</p>
+            </div>
+
+            <form asp-controller="Auth" asp-action="Login" method="post" class="au-form">
+                <div asp-validation-summary="All" class="au-summary"></div>
+
+                <div class="au-field">
+                    <label asp-for="Email" class="au-label">E-posta</label>
+                    <input asp-for="Email" class="au-input" placeholder="ornek@mail.com" autocomplete="email" />
+                    <span asp-validation-for="Email" class="au-error"></span>
+                </div>
+
+                <div class="au-field">
+                    <label asp-for="Password" class="au-label">Şifre</label>
+                    <input asp-for="Password" class="au-input" placeholder="Şifreni gir" autocomplete="current-password" />
+                    <span asp-validation-for="Password" class="au-error"></span>
+                </div>
+
+                <label class="au-check">
+                    <input asp-for="RememberMe" />
+                    <span>Beni Hatırla</span>
+                </label>
+
+                <button type="submit" class="btn btn--primary au-submit">
+                    Giriş Yap
+                </button>
+            </form>
+
+            <p class="au-alt">
+                Hesabın yok mu?
+                <a asp-controller="Auth" asp-action="Register">Kayıt Ol</a>
+            </p>
+        </section>
+    </main>
+
+    @await Component.InvokeAsync("LayoutFooterComponentPartial")
+</body>
+</html>

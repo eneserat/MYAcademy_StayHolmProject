@@ -1,0 +1,80 @@
+﻿@model List<MYAcademy_StayHolmProject.Dtos.CategoryDtos.ResultCategoryDto>
+@{
+    ViewData["Title"] = "Kategoriler";
+    Layout = null;
+    var count = Model?.Count ?? 0;
+    var tones = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["c-stuga"] = "forest", ["c-fjallstuga"] = "fjall", ["c-skargard"] = "sea", ["c-lagenhet"] = "city", ["c-herrgard"] = "manor",
+        ["c-glaskupol"] = "aurora", ["c-tradhus"] = "tree", ["c-husbat"] = "canal", ["c-torp"] = "falu", ["c-fyr"] = "light"
+    };
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"] · Stayholm</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    @await Component.InvokeAsync("LayoutScriptsComponentPartial")
+</head>
+<body>
+    @await Component.InvokeAsync("LayoutSvgIconComponentPartial")
+
+    @await Component.InvokeAsync("LayoutNavbarComponentPartial")
+
+    <main id="main">
+        <section class="lh-hero">
+            <div class="wrap">
+                <h1 class="lh-hero__title">Kategorileri Keşfet</h1>
+                <p class="lh-hero__lead">Sana uygun konaklama seçeneklerini kategorilere göre keşfet.</p>
+            </div>
+        </section>
+
+        <section class="lh-section" aria-labelledby="lcTitle">
+            <div class="wrap">
+                <div class="section__head">
+                    <div>
+                        <h2 class="section__title" id="lcTitle">Nasıl bir yerde kalmak istersiniz?</h2>
+                        <p class="section__lead">Konaklama türüne göre keşfedin.</p>
+                    </div>
+                    <span class="lh-count"><svg class="icon"><use href="#i-grid" /></svg>@count kategori</span>
+                </div>
+
+                @if (Model != null && Model.Any())
+                {
+                    <div class="cat-row lc-grid">
+                        @foreach (var category in Model)
+                        {
+                            var icon = category.CategoryIcon?.Trim() ?? string.Empty;
+                            var isSprite = System.Text.RegularExpressions.Regex.IsMatch(icon, "^(c|i)-[a-z0-9-]+$");
+                            var tone = tones.TryGetValue(icon, out var t) ? "tone-" + t : "tone-city";
+
+                            <a asp-controller="LayoutHouse"
+                               asp-action="Index"
+                               asp-route-categoryId="@category.CategoryId"
+                               class="cat">
+                                <span class="cat__icon @tone"><svg class="icon"><use href="#@(isSprite ? icon : "i-home")" /></svg></span>
+                                <span><b>@category.CategoryName</b><small>İlanları gör</small></span>
+                            </a>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="lh-empty">
+                        <span class="lh-empty__icon"><svg class="icon"><use href="#i-grid" /></svg></span>
+                        <h3>Henüz kategori bulunmuyor.</h3>
+                        <p>Daha sonra tekrar göz atabilirsin.</p>
+                        <a href="/Layout/Index" class="btn btn--primary">Ana sayfaya dön</a>
+                    </div>
+                }
+            </div>
+        </section>
+    </main>
+
+    @await Component.InvokeAsync("LayoutFooterComponentPartial")
+</body>
+</html>
