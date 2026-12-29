@@ -15,11 +15,7 @@ namespace MYAcademy_StayHolmProject.Controllers
             _houseService = houseService;
         }
 
-        public async Task<IActionResult> ReservationList()
-        {
-            var values = await _reservationService.GetAllReservationsAsync();
-            return View(values);
-        }
+        
         [HttpGet]
         public ActionResult CreateReservation()
         {

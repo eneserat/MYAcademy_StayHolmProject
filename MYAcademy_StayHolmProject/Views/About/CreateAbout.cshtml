@@ -1,0 +1,63 @@
+﻿@model MYAcademy_StayHolmProject.Dtos.AboutDtos.CreateAboutDto
+@{
+    ViewData["Title"] = "Hakkımızda Oluştur";
+    Layout = "~/Views/Shared/AdminLayout/Index.cshtml";
+}
+
+<main class="admin__main" id="main">
+    <div class="container">
+        <section class="page-header">
+            <div>
+                <ol class="breadcrumb">
+                    <li><a href="#">Gösterge Paneli</a></li>
+                    <li><a href="#">İçerik Yönetimi</a></li>
+                    <li><a asp-controller="About" asp-action="AboutList">Hakkımızda</a></li>
+                    <li><span aria-current="page">Oluştur</span></li>
+                </ol>
+                <h1 class="page-title">Hakkımızda İçeriği Oluştur</h1>
+                <p class="page-subtitle">Sitedeki Hakkımızda sayfasında gösterilecek başlığı, metni ve görseli ekleyin.</p>
+            </div>
+            <div class="page-actions">
+                <a asp-controller="About" asp-action="AboutList" class="btn btn--secondary">
+                    <svg class="icon icon-sm"><use href="#i-chevron-left" /></svg>Geri Dön
+                </a>
+            </div>
+        </section>
+
+        <form asp-controller="About" asp-action="CreateAbout" method="post" enctype="multipart/form-data" class="card">
+            <div class="card__header">
+                <h2 class="card__title">Hakkımızda Bilgileri</h2>
+            </div>
+
+            <div asp-validation-summary="ModelOnly" class="field__error" style="padding:0 22px 12px"></div>
+
+            <div class="form-grid" style="padding:0 22px 22px">
+                <div class="field span-2">
+                    <label asp-for="Title" class="field__label">Başlık</label>
+                    <input asp-for="Title" class="input" placeholder="Örn. İsveç'te evinizi bulmanın en kolay yolu" />
+                    <span asp-validation-for="Title" class="field__error"></span>
+                </div>
+
+                <div class="field span-2">
+                    <label asp-for="Description" class="field__label">Açıklama</label>
+                    <textarea asp-for="Description" class="textarea" rows="8" placeholder="Stayholm'un hikâyesini, değerlerini ve misafirlere sunduklarını anlatın."></textarea>
+                    <span asp-validation-for="Description" class="field__error"></span>
+                </div>
+
+                <div class="field span-2">
+                    <label asp-for="ImageFile" class="field__label">Görsel</label>
+                    <input asp-for="ImageFile" type="file" class="input" accept=".jpg,.jpeg,.png,.webp" style="padding-top:9px" />
+                    <span class="field__hint">JPG, JPEG, PNG veya WebP formatında bir görsel seçin.</span>
+                    <span asp-validation-for="ImageFile" class="field__error"></span>
+                </div>
+            </div>
+
+            <div class="card__footer" style="justify-content:flex-end">
+                <a asp-controller="About" asp-action="AboutList" class="btn btn--secondary">Vazgeç</a>
+                <button type="submit" class="btn btn--primary">
+                    <svg class="icon icon-sm"><use href="#i-check" /></svg>Kaydet
+                </button>
+            </div>
+        </form>
+    </div>
+</main>

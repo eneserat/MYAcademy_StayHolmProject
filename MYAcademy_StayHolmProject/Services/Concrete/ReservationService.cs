@@ -10,6 +10,8 @@ namespace MYAcademy_StayHolmProject.Services.Concrete
 {
     public class ReservationService : IReservationService
     {
+        private static readonly string[] AvailabilityBlockingStatuses = { "Onay Bekliyor", "Onaylandı" };
+
         private readonly IMongoCollection<Reservation> _reservationCollection;
         private readonly IMapper _mapper;
         private readonly IHouseService _houseService;
@@ -58,6 +60,17 @@ namespace MYAcademy_StayHolmProject.Services.Concrete
         {
             var values = await  _reservationCollection.Find(_ => true).ToListAsync();
             return _mapper.Map<List<ResultReservationDto>>(values);
+        }
+
+        public async Task<List<string>> GetReservedHouseIdsAsync(DateTime checkIn, DateTime checkOut)
+        {
+            var builder = Builders<Reservation>.Filter;
+            var filter = builder.In(x => x.Status, AvailabilityBlockingStatuses)
+                & builder.Lt(x => x.CheckInDate, checkOut)
+                & builder.Gt(x => x.CheckOutDate, checkIn);
+
+            var cursor = await _reservationCollection.DistinctAsync(x => x.HouseId, filter);
+            return await cursor.ToListAsync();
         }
 
         public async Task<GetByIdReservationDto> GetByIdReservationAsync(string id)

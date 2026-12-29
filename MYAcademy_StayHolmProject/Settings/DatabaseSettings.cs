@@ -10,6 +10,7 @@
         public string  ReservationCollectionName{ get; set; }
         public string  ReviewCollectionName{ get; set; }
         public string  HeroCollectionName{ get; set; }
+        public string RegionCollectionName { get; set; }
         /* Burası MSSQL'DEKİ DB CONTEXT SINIFI MONGODB ' DE TABLOLAR COLLECTİON İLE ADLANDIRILIYOR*/
     }
 }

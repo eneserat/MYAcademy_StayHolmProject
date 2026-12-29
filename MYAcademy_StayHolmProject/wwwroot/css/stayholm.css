@@ -4602,3 +4602,50 @@ button {
         grid-template-columns: 1fr
     }
 }
+
+.lh-hero--search {
+    padding-bottom: calc(clamp(40px, 6vw, 64px) + 54px)
+}
+
+.sr-criteria {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px
+}
+
+    .sr-criteria li {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--paper);
+        color: var(--ink-2);
+        font-size: 14px;
+        font-weight: 600
+    }
+
+        .sr-criteria li .icon {
+            width: 16px;
+            height: 16px;
+            color: var(--cobalt)
+        }
+
+.sr-errors ul {
+    padding-top: 16px;
+    padding-bottom: 16px
+}
+
+.sr-total {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 13.5px
+}
+
+    .sr-total b {
+        color: var(--ink);
+        font-weight: 700
+    }

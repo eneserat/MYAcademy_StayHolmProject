@@ -1,5 +1,7 @@
-﻿using AutoMapper;
+﻿using System.Text.RegularExpressions;
+using AutoMapper;
 using Microsoft.Extensions.Options;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using MYAcademy_StayHolmProject.Dtos.HouseDtos;
 using MYAcademy_StayHolmProject.Entities;
@@ -63,6 +65,37 @@ namespace MYAcademy_StayHolmProject.Services.Concrete
         {
             var values = await _houseCollection
                 .Find(x => x.IsActive)
+                .ToListAsync();
+
+            return _mapper.Map<List<ResultHouseDto>>(values);
+        }
+
+        public async Task<List<ResultHouseDto>> SearchHousesAsync(HouseSearchDto search, IEnumerable<string> unavailableHouseIds)
+        {
+            var builder = Builders<House>.Filter;
+            var filter = builder.Eq(x => x.IsActive, true) & builder.Gte(x => x.GuestCapacity, search.TotalGuests);
+
+            var location = search.City?.Trim();
+            if (!string.IsNullOrEmpty(location))
+            {
+                var pattern = new BsonRegularExpression(Regex.Escape(location), "i");
+                filter &= builder.Or(builder.Regex(x => x.City, pattern), builder.Regex(x => x.District, pattern));
+            }
+
+            var excludedIds = (unavailableHouseIds ?? Enumerable.Empty<string>())
+                .Where(id => ObjectId.TryParse(id, out _))
+                .Distinct()
+                .ToList();
+
+            if (excludedIds.Count > 0)
+            {
+                filter &= builder.Nin(x => x.HouseId, excludedIds);
+            }
+
+            var values = await _houseCollection
+                .Find(filter)
+                .SortByDescending(x => x.IsFeatured)
+                .ThenByDescending(x => x.Rating)
                 .ToListAsync();
 
             return _mapper.Map<List<ResultHouseDto>>(values);
