@@ -23,7 +23,7 @@ namespace MYAcademy_StayHolmProject.Controllers
             }
             return RedirectToAction("UpdateAbout", new { id = value.AboutId });
 
-            /* Sayfa yok aq dikkat et */
+            
         }
         [HttpGet]
         public IActionResult CreateAbout()
@@ -41,6 +41,41 @@ namespace MYAcademy_StayHolmProject.Controllers
             await _aboutService.CreateAboutAsync(createAboutDto);
             TempData["Success"] = "Hakkımızda İçeriği Başarıyla Oluşturuldu";
             return RedirectToAction("AboutList"); 
+        }
+
+        [HttpGet]
+        public async Task <IActionResult>UpdateAbout(string id)
+        {
+            var value = await _aboutService.GetAboutAsync();
+            if (value==null || value.AboutId != id)
+            {
+                return NotFound();
+
+            }
+            var updateAboutDto = new UpdateAboutDto
+            {
+                AboutId = value.AboutId,
+                Title = value.Title,
+                Description = value.Description,
+                ImageUrl = value.ImageUrl,
+                IsActive = value.IsActive,
+
+            };
+
+            return View(updateAboutDto);
+
+        }
+        [HttpPost]
+        public async Task<IActionResult> UpdateAbout(UpdateAboutDto updateAboutDto)
+        {
+            if (!ModelState.IsValid)
+                return View(updateAboutDto);
+
+            await _aboutService.UpdateAboutAsync(updateAboutDto);
+
+            TempData["Success"] = "Hakkımızda içeriği başarıyla güncellendi.";
+
+            return RedirectToAction("AboutList");
         }
     }
 }

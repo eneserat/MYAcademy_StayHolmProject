@@ -11,13 +11,19 @@ namespace MYAcademy_StayHolmProject.Controllers
 
         public LayoutHouseController(IHouseService houseService, IReservationService reservationService)
         {
-            this._houseService = houseService;
+           _houseService = houseService;
             _reservationService = reservationService;
         }
 
-        public async Task <IActionResult> Index()
+        public async Task <IActionResult> Index(string? categoryId)
         {
             var values = await _houseService.GetActiveHousesAsync();
+
+            if (!string.IsNullOrWhiteSpace(categoryId))
+            {
+                values = values.Where(x => x.CategoryId == categoryId).ToList();
+            }
+
             return View(values);
         }
 
@@ -38,6 +44,24 @@ namespace MYAcademy_StayHolmProject.Controllers
 
             var values = await _houseService.SearchHousesAsync(search, unavailableHouseIds);
             return View(values);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Detail(string id)
+        {
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                return NotFound();
+            }
+
+            var value = await _houseService.GetByIdHouseAsync(id);
+
+            if (value == null || !value.IsActive)
+            {
+                return NotFound();
+            }
+
+            return View(value);
         }
     }
 }

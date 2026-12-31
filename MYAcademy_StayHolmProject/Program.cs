@@ -34,6 +34,7 @@ builder.Services.AddScoped<IReservationService, ReservationService>();
 builder.Services.AddScoped<IHouseService, HouseService>();
 builder.Services.AddScoped<IHeroService, HeroService>();
 builder.Services.AddScoped<IAboutService, AboutService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
 
 builder.Services.AddControllersWithViews();
 

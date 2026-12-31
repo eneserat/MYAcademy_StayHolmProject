@@ -1,0 +1,639 @@
+﻿@model MYAcademy_StayHolmProject.Dtos.DashboardDtos.ResultDashboardDto
+@{
+    ViewData["Title"] = "Gösterge Paneli";
+    Layout = "~/Views/Shared/AdminLayout/Index.cshtml";
+
+    var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    var total = Model?.TotalHouseCount ?? 0;
+    var active = Math.Min(Model?.ActiveHouseCount ?? 0, total);
+    var passive = Math.Max(total - active, 0);
+    var categoryCount = Model?.TotalCategoryCount ?? 0;
+    var activeRate = total > 0 ? (int)Math.Round(active * 100.0 / total) : 0;
+    var passiveRate = total > 0 ? 100 - activeRate : 0;
+    var today = DateTime.Now.ToString("d MMMM yyyy, dddd", tr);
+    var featured = Model?.FeaturedHouseCount ?? 0;
+    var categoryStats = (Model?.CategoryHouseCounts ?? new List<MYAcademy_StayHolmProject.Dtos.DashboardDtos.CategoryHouseCountDto>())
+        .OrderByDescending(x => x.HouseCount)
+        .ThenBy(x => x.CategoryName)
+        .ToList();
+    var categoryHouseTotal = categoryStats.Sum(x => x.HouseCount);
+    var categoryMax = categoryStats.Any() ? categoryStats.Max(x => x.HouseCount) : 0;
+    var latestHouses = Model?.LatestHouses ?? new List<MYAcademy_StayHolmProject.Dtos.HouseDtos.ResultHouseDto>();
+    var tones = new Dictionary<string, string>
+    {
+        ["c-stuga"] = "forest",
+        ["c-fjallstuga"] = "fjall",
+        ["c-skargard"] = "sea",
+        ["c-lagenhet"] = "city",
+        ["c-herrgard"] = "manor",
+        ["c-glaskupol"] = "aurora",
+        ["c-tradhus"] = "tree",
+        ["c-husbat"] = "canal",
+        ["c-torp"] = "falu",
+        ["c-fyr"] = "light"
+    };
+}
+
+<style>
+    .db-stat__body {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0
+    }
+
+    .db-stat__note {
+        color: var(--c-faint);
+        font-size: 12.5px
+    }
+
+    .db-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+        gap: 20px;
+        margin-bottom: 20px
+    }
+
+    .db-card__meta {
+        color: var(--c-muted);
+        font-size: 13px
+    }
+
+    .db-card__body {
+        padding: 0 22px 22px
+    }
+
+    .db-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 36px 24px;
+        border: 1px dashed var(--c-border);
+        border-radius: var(--radius);
+        background: var(--c-bg);
+        text-align: center
+    }
+
+        .db-empty .stat__icon {
+            background: var(--c-surface);
+            color: var(--c-muted)
+        }
+
+        .db-empty b {
+            color: var(--c-ink);
+            font-size: 15px
+        }
+
+        .db-empty p {
+            max-width: 420px;
+            margin: 0;
+            color: var(--c-muted);
+            font-size: 13.5px;
+            line-height: 1.55
+        }
+
+    .db-split {
+        display: flex;
+        overflow: hidden;
+        height: 14px;
+        border-radius: 999px;
+        background: var(--c-gray-50)
+    }
+
+    .db-split__active {
+        background: var(--c-green)
+    }
+
+    .db-split__passive {
+        background: #CBD5E1
+    }
+
+    .db-legend {
+        display: grid;
+        gap: 12px;
+        margin: 20px 0 0;
+        padding: 0;
+        list-style: none
+    }
+
+        .db-legend li {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--c-text);
+            font-size: 14px
+        }
+
+        .db-legend i {
+            width: 10px;
+            height: 10px;
+            border-radius: 3px;
+            flex: none
+        }
+
+        .db-legend b {
+            margin-left: auto;
+            color: var(--c-ink);
+            font-variant-numeric: tabular-nums
+        }
+
+        .db-legend small {
+            min-width: 42px;
+            color: var(--c-muted);
+            font-size: 12.5px;
+            text-align: right
+        }
+
+    .db-rate {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 14px
+    }
+
+        .db-rate b {
+            color: var(--c-ink);
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: -.03em;
+            line-height: 1
+        }
+
+        .db-rate span {
+            color: var(--c-muted);
+            font-size: 13.5px
+        }
+
+    .db-actions {
+        display: grid;
+        gap: 10px
+    }
+
+    .db-action {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px;
+        border: 1px solid var(--c-border);
+        border-radius: var(--radius);
+        color: var(--c-ink);
+        transition: border-color .15s, background .15s, box-shadow .15s
+    }
+
+        .db-action:hover {
+            border-color: var(--c-primary-100);
+            background: var(--c-primary-50)
+        }
+
+        .db-action:focus-visible {
+            outline: 2px solid var(--c-primary);
+            outline-offset: 2px
+        }
+
+        .db-action .stat__icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px
+        }
+
+    .db-action__text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0
+    }
+
+        .db-action__text b {
+            font-size: 14.5px
+        }
+
+        .db-action__text small {
+            color: var(--c-muted);
+            font-size: 12.5px
+        }
+
+    .db-action__arrow {
+        margin-left: auto;
+        color: var(--c-faint)
+    }
+
+    .db-action:hover .db-action__arrow {
+        color: var(--c-primary)
+    }
+
+    .db-bars {
+        display: grid;
+        gap: 16px;
+        margin: 0;
+        padding: 0;
+        list-style: none
+    }
+
+    .db-bar {
+        display: grid;
+        grid-template-columns: 40px minmax(0, 1fr);
+        align-items: center;
+        gap: 14px
+    }
+
+        .db-bar .stat__icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px
+        }
+
+    .db-bar__head {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 7px
+    }
+
+        .db-bar__head span {
+            overflow: hidden;
+            color: var(--c-ink);
+            font-size: 14px;
+            font-weight: 600;
+            white-space: nowrap;
+            text-overflow: ellipsis
+        }
+
+        .db-bar__head b {
+            margin-left: auto;
+            color: var(--c-ink);
+            font-size: 14px;
+            font-variant-numeric: tabular-nums
+        }
+
+        .db-bar__head small {
+            min-width: 40px;
+            color: var(--c-muted);
+            font-size: 12.5px;
+            text-align: right;
+            font-variant-numeric: tabular-nums
+        }
+
+    .db-bar__track {
+        overflow: hidden;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--c-gray-50)
+    }
+
+    .db-bar__fill {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--c-primary)
+    }
+
+    .db-houses {
+        display: grid;
+        margin: 0;
+        padding: 0;
+        list-style: none
+    }
+
+    .db-house {
+        display: grid;
+        grid-template-columns: 64px minmax(0, 1fr) auto auto;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 0;
+        border-top: 1px solid var(--c-border-soft)
+    }
+
+        .db-house:first-child {
+            padding-top: 0;
+            border-top: 0
+        }
+
+    .db-house__img {
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        width: 64px;
+        height: 48px;
+        border-radius: 10px;
+        background: var(--c-bg);
+        color: var(--c-faint)
+    }
+
+        .db-house__img img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover
+        }
+
+    .db-house__text {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0
+    }
+
+        .db-house__text b {
+            overflow: hidden;
+            color: var(--c-ink);
+            font-size: 14.5px;
+            white-space: nowrap;
+            text-overflow: ellipsis
+        }
+
+        .db-house__text small {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--c-muted);
+            font-size: 12.5px
+        }
+
+            .db-house__text small .icon {
+                width: 13px;
+                height: 13px
+            }
+
+    .db-house__price {
+        color: var(--c-ink);
+        font-size: 14px;
+        font-weight: 700;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums
+    }
+
+        .db-house__price small {
+            color: var(--c-muted);
+            font-size: 12px;
+            font-weight: 500
+        }
+
+    @@media (max-width: 1100px) {
+        .db-grid {
+            grid-template-columns: 1fr
+        }
+    }
+
+    @@media (max-width: 640px) {
+        .db-house {
+            grid-template-columns: 56px minmax(0, 1fr) auto;
+            gap: 4px 12px
+        }
+
+        .db-house__img {
+            grid-row: span 2;
+            width: 56px;
+            height: 44px
+        }
+
+        .db-house__price {
+            grid-column: 2
+        }
+
+        .db-house .badge {
+            grid-column: 3;
+            grid-row: 1
+        }
+
+        .db-card__body {
+            padding: 0 16px 16px
+        }
+
+        .db-empty {
+            padding: 28px 16px
+        }
+    }
+</style>
+
+<main class="admin__main" id="main">
+    <div class="container">
+        <section class="page-header">
+            <div>
+                <ol class="breadcrumb">
+                    <li><span aria-current="page">Gösterge Paneli</span></li>
+                </ol>
+                <h1 class="page-title">Gösterge Paneli</h1>
+                <p class="page-subtitle">@today · Stayholm ilanlarınızın ve kategorilerinizin genel görünümü.</p>
+            </div>
+            <div class="page-actions">
+                <a asp-controller="House" asp-action="HouseList" class="btn btn--secondary">
+                    <svg class="icon icon-sm"><use href="#i-home" /></svg>İlanları Görüntüle
+                </a>
+                <a asp-controller="House" asp-action="CreateHouse" class="btn btn--primary">
+                    <svg class="icon icon-sm"><use href="#i-plus" /></svg>Yeni İlan Ekle
+                </a>
+            </div>
+        </section>
+
+        <section class="stats" aria-label="Genel istatistikler">
+            <article class="stat">
+                <span class="stat__icon stat__icon--blue"><svg class="icon"><use href="#i-home" /></svg></span>
+                <div class="db-stat__body">
+                    <p class="stat__label">Toplam İlan</p>
+                    <p class="stat__value">@total.ToString("N0", tr)</p>
+                    <span class="db-stat__note">Sistemde kayıtlı tüm ilanlar</span>
+                </div>
+            </article>
+            <article class="stat">
+                <span class="stat__icon stat__icon--green"><svg class="icon"><use href="#i-check-circle" /></svg></span>
+                <div class="db-stat__body">
+                    <p class="stat__label">Aktif İlan</p>
+                    <p class="stat__value">@active.ToString("N0", tr)</p>
+                    <span class="db-stat__note">Toplam ilanların %@activeRate kadarı yayında</span>
+                </div>
+            </article>
+            <article class="stat">
+                <span class="stat__icon stat__icon--gray"><svg class="icon"><use href="#i-tag" /></svg></span>
+                <div class="db-stat__body">
+                    <p class="stat__label">Toplam Kategori</p>
+                    <p class="stat__value">@categoryCount.ToString("N0", tr)</p>
+                    <span class="db-stat__note">Aktif ve pasif kategoriler</span>
+                </div>
+            </article>
+            <article class="stat">
+                <span class="stat__icon stat__icon--yellow"><svg class="icon"><use href="#i-star" /></svg></span>
+                <div class="db-stat__body">
+                    <p class="stat__label">Öne Çıkan İlanlar</p>
+                    <p class="stat__value">@featured.ToString("N0", tr)</p>
+                    <span class="db-stat__note">Yayında olan öne çıkan ilanlar</span>
+                </div>
+            </article>
+        </section>
+
+        <div class="db-grid">
+            <section class="card" aria-labelledby="dbCategoryTitle">
+                <div class="card__header">
+                    <div>
+                        <h2 class="card__title" id="dbCategoryTitle">Kategori Dağılımı</h2>
+                        <p class="db-card__meta">Aktif kategorilerdeki yayında olan ilanlar</p>
+                    </div>
+                    <a asp-controller="Category" asp-action="CategoryList" class="btn btn--secondary btn--sm">Kategoriler</a>
+                </div>
+                <div class="db-card__body">
+                    @if (categoryStats.Any())
+                    {
+                        <ul class="db-bars">
+                            @foreach (var item in categoryStats)
+                            {
+                                var icon = !string.IsNullOrWhiteSpace(item.CategoryIcon) && tones.ContainsKey(item.CategoryIcon.Trim()) ? item.CategoryIcon.Trim() : "c-stuga";
+                                var share = categoryHouseTotal > 0 ? (int)Math.Round(item.HouseCount * 100.0 / categoryHouseTotal) : 0;
+                                var width = categoryMax > 0 ? Math.Round(item.HouseCount * 100.0 / categoryMax, 1).ToString(System.Globalization.CultureInfo.InvariantCulture) : "0";
+
+                                <li class="db-bar">
+                                    <span class="stat__icon tone-@tones[icon]"><svg class="icon"><use href="#@icon" /></svg></span>
+                                    <div>
+                                        <div class="db-bar__head">
+                                            <span>@item.CategoryName</span>
+                                            <b>@item.HouseCount ilan</b>
+                                            <small>%@share</small>
+                                        </div>
+                                        <div class="db-bar__track" role="img" aria-label="@item.CategoryName: @item.HouseCount ilan, yüzde @share">
+                                            <span class="db-bar__fill" style="width:@(width)%"></span>
+                                        </div>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <div class="db-empty">
+                            <span class="stat__icon"><svg class="icon"><use href="#i-chart" /></svg></span>
+                            <b>Henüz aktif kategori yok</b>
+                            <p>Kategori ekleyip aktif hâle getirdiğinizde ilanların kategorilere göre dağılımı burada görünecek.</p>
+                            <a asp-controller="Category" asp-action="CategoryList" class="btn btn--primary btn--sm">Kategorilere Git</a>
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <section class="card" aria-labelledby="dbQuickTitle">
+                <div class="card__header">
+                    <h2 class="card__title" id="dbQuickTitle">Hızlı İşlemler</h2>
+                </div>
+                <div class="db-card__body">
+                    <div class="db-actions">
+                        <a asp-controller="House" asp-action="CreateHouse" class="db-action">
+                            <span class="stat__icon stat__icon--blue"><svg class="icon"><use href="#i-plus" /></svg></span>
+                            <span class="db-action__text"><b>Yeni İlan Ekle</b><small>Yeni bir konaklama yayınlayın</small></span>
+                            <svg class="icon icon-sm db-action__arrow"><use href="#i-chevron-right" /></svg>
+                        </a>
+                        <a asp-controller="Category" asp-action="CategoryList" class="db-action">
+                            <span class="stat__icon stat__icon--green"><svg class="icon"><use href="#i-tag" /></svg></span>
+                            <span class="db-action__text"><b>Kategorileri Yönet</b><small>Konaklama türlerini düzenleyin</small></span>
+                            <svg class="icon icon-sm db-action__arrow"><use href="#i-chevron-right" /></svg>
+                        </a>
+                        <a asp-controller="Hero" asp-action="HeroList" class="db-action">
+                            <span class="stat__icon stat__icon--yellow"><svg class="icon"><use href="#i-image" /></svg></span>
+                            <span class="db-action__text"><b>Hero Yönetimi</b><small>Ana sayfa giriş alanını güncelleyin</small></span>
+                            <svg class="icon icon-sm db-action__arrow"><use href="#i-chevron-right" /></svg>
+                        </a>
+                        <a asp-controller="About" asp-action="AboutList" class="db-action">
+                            <span class="stat__icon stat__icon--gray"><svg class="icon"><use href="#i-user" /></svg></span>
+                            <span class="db-action__text"><b>Hakkımızda</b><small>Kurumsal tanıtım içeriğini düzenleyin</small></span>
+                            <svg class="icon icon-sm db-action__arrow"><use href="#i-chevron-right" /></svg>
+                        </a>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="db-grid">
+            <section class="card" aria-labelledby="dbRecentTitle">
+                <div class="card__header">
+                    <div>
+                        <h2 class="card__title" id="dbRecentTitle">Son Eklenen İlanlar</h2>
+                        <p class="db-card__meta">En yeni konaklama ilanları</p>
+                    </div>
+                    <a asp-controller="House" asp-action="HouseList" class="btn btn--secondary btn--sm">Tüm İlanlar</a>
+                </div>
+                <div class="db-card__body">
+                    @if (latestHouses.Any())
+                    {
+                        <ul class="db-houses">
+                            @foreach (var house in latestHouses)
+                            {
+                                var cover = house.ImageUrls?.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x));
+
+                                <li class="db-house">
+                                    <span class="db-house__img">
+                                        @if (cover != null)
+                                        {
+                                            <img src="@cover" alt="@house.Title" loading="lazy" />
+                                        }
+                                        else
+                                        {
+                                            <svg class="icon"><use href="#i-image" /></svg>
+                                        }
+                                    </span>
+                                    <span class="db-house__text">
+                                        <b>@house.Title</b>
+                                        <small>
+                                            <svg class="icon"><use href="#i-pin" /></svg>@(string.IsNullOrWhiteSpace(house.City) ? "Şehir belirtilmemiş" : house.City)
+                                            @if (house.CreatedDate != default)
+                                            {
+                                                <text>· @house.CreatedDate.ToString("d MMM yyyy", tr)</text>
+                                            }
+                                        </small>
+                                    </span>
+                                    <span class="db-house__price">@house.PricePerNight.ToString("N0", tr) SEK <small>/ gece</small></span>
+                                    @if (house.IsActive)
+                                    {
+                                        <span class="badge badge--dot badge--success">Aktif</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge--dot badge--neutral">Pasif</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <div class="db-empty">
+                            <span class="stat__icon"><svg class="icon"><use href="#i-clock" /></svg></span>
+                            <b>Henüz ilan eklenmedi</b>
+                            <p>Yeni ilanlar eklendikçe en son eklenenler burada listelenecek.</p>
+                            <a asp-controller="House" asp-action="CreateHouse" class="btn btn--primary btn--sm">Yeni İlan Ekle</a>
+                        </div>
+                    }
+                </div>
+            </section>
+
+            <section class="card" aria-labelledby="dbStatusTitle">
+                <div class="card__header">
+                    <div>
+                        <h2 class="card__title" id="dbStatusTitle">Yayın Durumu</h2>
+                        <p class="db-card__meta">Aktif ve pasif ilan oranı</p>
+                    </div>
+                </div>
+                <div class="db-card__body">
+                    @if (total > 0)
+                    {
+                        <div class="db-rate">
+                            <b>%@activeRate</b>
+                            <span>ilan yayında</span>
+                        </div>
+                        <div class="db-split" role="img" aria-label="@active aktif, @passive pasif ilan">
+                            <span class="db-split__active" style="width:@(activeRate)%"></span>
+                            <span class="db-split__passive" style="width:@(passiveRate)%"></span>
+                        </div>
+                        <ul class="db-legend">
+                            <li><i class="db-split__active"></i>Aktif ilan<b>@active</b><small>%@activeRate</small></li>
+                            <li><i class="db-split__passive"></i>Pasif ilan<b>@passive</b><small>%@passiveRate</small></li>
+                        </ul>
+                    }
+                    else
+                    {
+                        <div class="db-empty">
+                            <span class="stat__icon"><svg class="icon"><use href="#i-home" /></svg></span>
+                            <b>Henüz ilan eklenmedi</b>
+                            <p>İlk ilanınızı eklediğinizde yayın durumu burada görünecek.</p>
+                            <a asp-controller="House" asp-action="CreateHouse" class="btn btn--primary btn--sm">Yeni İlan Ekle</a>
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+</main>

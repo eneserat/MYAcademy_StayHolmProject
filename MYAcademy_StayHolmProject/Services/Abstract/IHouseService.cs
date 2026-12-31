@@ -11,5 +11,6 @@ namespace MYAcademy_StayHolmProject.Services.Abstract
         Task<GetByIdHouseDto> GetByIdHouseAsync(string id);
         Task<List<ResultHouseDto>> GetActiveHousesAsync();
         Task<List<ResultHouseDto>> SearchHousesAsync(HouseSearchDto search, IEnumerable<string> unavailableHouseIds);
+        Task<List<ResultHouseDto>> GetFeaturedHousesAsync();
     }
 }

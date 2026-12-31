@@ -1,53 +1,243 @@
-﻿<section class="section" data-component="Categories" aria-labelledby="catTitle">
+﻿@{
+    var categories = (ViewBag.Categories as IEnumerable<dynamic>)?.ToList() ?? new List<dynamic>();
+    var tones = new Dictionary<string, string>
+    {
+        ["c-stuga"] = "forest",
+        ["c-fjallstuga"] = "fjall",
+        ["c-skargard"] = "sea",
+        ["c-lagenhet"] = "city",
+        ["c-herrgard"] = "manor",
+        ["c-glaskupol"] = "aurora",
+        ["c-tradhus"] = "tree",
+        ["c-husbat"] = "canal",
+        ["c-torp"] = "falu",
+        ["c-fyr"] = "light"
+    };
+}
+<style>
+    .hc-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 16px
+    }
+
+    .hc-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        min-height: 178px;
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        background: var(--paper);
+        color: var(--ink);
+        text-decoration: none;
+        transition: border-color .25s var(--ease), box-shadow .25s var(--ease), transform .25s var(--ease)
+    }
+
+        .hc-card:hover {
+            border-color: transparent;
+            box-shadow: var(--shadow-card);
+            transform: translateY(-3px)
+        }
+
+        .hc-card:focus-visible {
+            outline: none;
+            box-shadow: var(--ring)
+        }
+
+    .hc-card__icon {
+        display: grid;
+        place-items: center;
+        width: 56px;
+        height: 56px;
+        border-radius: 16px;
+        transition: transform .25s var(--ease)
+    }
+
+        .hc-card__icon .icon {
+            width: 28px;
+            height: 28px
+        }
+
+    .hc-card:hover .hc-card__icon {
+        transform: scale(1.06)
+    }
+
+    .hc-card__arrow {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--snow);
+        color: var(--muted);
+        opacity: 0;
+        transform: translateX(-4px);
+        transition: opacity .25s var(--ease), transform .25s var(--ease), background .25s, color .25s
+    }
+
+        .hc-card__arrow .icon {
+            width: 16px;
+            height: 16px
+        }
+
+    .hc-card:hover .hc-card__arrow,
+    .hc-card:focus-visible .hc-card__arrow {
+        opacity: 1;
+        transform: none;
+        background: var(--ink);
+        color: var(--paper)
+    }
+
+    .hc-card__body {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-top: auto
+    }
+
+    .hc-card__name {
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.3;
+        letter-spacing: -.01em
+    }
+
+    .hc-card__count {
+        align-self: flex-start;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: var(--snow);
+        color: var(--muted);
+        font-size: 12.5px;
+        font-weight: 600
+    }
+
+    .hc-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 48px 24px;
+        border: 1px dashed var(--line);
+        border-radius: var(--r-lg);
+        background: var(--snow);
+        text-align: center
+    }
+
+        .hc-empty .hc-card__icon {
+            background: var(--paper);
+            color: var(--muted)
+        }
+
+        .hc-empty b {
+            color: var(--ink);
+            font-size: 16px
+        }
+
+        .hc-empty p {
+            margin: 0;
+            max-width: 380px;
+            color: var(--muted);
+            font-size: 14px
+        }
+
+    @@media (max-width: 1080px) {
+        .hc-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr))
+        }
+    }
+
+    @@media (max-width: 760px) {
+        .hc-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px
+        }
+
+        .hc-card {
+            min-height: 152px;
+            gap: 16px;
+            padding: 16px
+        }
+
+        .hc-card__icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px
+        }
+
+            .hc-card__icon .icon {
+                width: 24px;
+                height: 24px
+            }
+
+        .hc-card__arrow {
+            display: none
+        }
+
+        .hc-card__name {
+            font-size: 15px
+        }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .hc-card,
+        .hc-card__icon,
+        .hc-card__arrow {
+            transition: none
+        }
+
+            .hc-card:hover,
+            .hc-card:hover .hc-card__icon {
+                transform: none
+            }
+    }
+</style>
+<section class="section" data-component="Categories" aria-labelledby="catTitle">
     <div class="wrap">
         <div class="section__head">
             <div>
                 <h2 class="section__title" id="catTitle">Nasıl bir yerde kalmak istersiniz?</h2>
                 <p class="section__lead">Konaklama türüne göre keşfedin.</p>
             </div>
-            <a href="#" class="link">Tüm kategoriler</a>
+            <a asp-controller="LayoutCategory" asp-action="Index" class="link">Tüm kategoriler</a>
         </div>
-        <div class="cat-row">
-            <a href="#" class="cat">
-                <span class="cat__icon tone-forest"><svg class="icon"><use href="#c-stuga" /></svg></span>
-                <span><b>Kır evi</b><small>486 konaklama</small></span>
-            </a>
-            <a href="#" class="cat">
-                <span class="cat__icon tone-fjall"><svg class="icon"><use href="#c-fjallstuga" /></svg></span>
-                <span><b>Dağ kulübesi</b><small>172 konaklama</small></span>
-            </a>
-            <a href="#" class="cat">
-                <span class="cat__icon tone-sea"><svg class="icon"><use href="#c-skargard" /></svg></span>
-                <span><b>Takımada evi</b><small>214 konaklama</small></span>
-            </a>
-            <a href="#" class="cat">
-                <span class="cat__icon tone-city"><svg class="icon"><use href="#c-lagenhet" /></svg></span>
-                <span><b>Şehir dairesi</b><small>538 konaklama</small></span>
-            </a>
-            <a href="#" class="cat">
-                <span class="cat__icon tone-manor"><svg class="icon"><use href="#c-herrgard" /></svg></span>
-                <span><b>Malikâne</b><small>41 konaklama</small></span>
-            </a>
-            <a href="#" class="cat">
-                <span class="cat__icon tone-aurora"><svg class="icon"><use href="#c-glaskupol" /></svg></span>
-                <span><b>Cam kubbe</b><small>18 konaklama</small></span>
-            </a>
-            <a href="#" class="cat">
-                <span class="cat__icon tone-tree"><svg class="icon"><use href="#c-tradhus" /></svg></span>
-                <span><b>Ağaç ev</b><small>27 konaklama</small></span>
-            </a>
-            <a href="#" class="cat">
-                <span class="cat__icon tone-canal"><svg class="icon"><use href="#c-husbat" /></svg></span>
-                <span><b>Tekne ev</b><small>33 konaklama</small></span>
-            </a>
-            <a href="#" class="cat">
-                <span class="cat__icon tone-falu"><svg class="icon"><use href="#c-torp" /></svg></span>
-                <span><b>Köy evi</b><small>129 konaklama</small></span>
-            </a>
-            <a href="#" class="cat">
-                <span class="cat__icon tone-light"><svg class="icon"><use href="#c-fyr" /></svg></span>
-                <span><b>Deniz feneri</b><small>12 konaklama</small></span>
-            </a>
-        </div>
+        @if (categories.Any())
+        {
+            <div class="hc-grid">
+                @foreach (var item in categories)
+                {
+                    string categoryId = item.CategoryId;
+                    string categoryName = item.CategoryName;
+                    string rawIcon = item.CategoryIcon;
+                    int houseCount = item.HouseCount;
+                    var icon = !string.IsNullOrWhiteSpace(rawIcon) && tones.ContainsKey(rawIcon.Trim()) ? rawIcon.Trim() : "c-stuga";
+                    var tone = tones[icon];
+
+                    <a asp-controller="LayoutHouse" asp-action="Index" asp-route-categoryId="@categoryId" class="hc-card" aria-label="@categoryName, @houseCount konaklama">
+                        <span class="hc-card__icon tone-@tone"><svg class="icon" aria-hidden="true"><use href="#@icon" /></svg></span>
+                        <span class="hc-card__arrow" aria-hidden="true"><svg class="icon"><use href="#i-chevron-right" /></svg></span>
+                        <span class="hc-card__body">
+                            <span class="hc-card__name">@categoryName</span>
+                            <span class="hc-card__count">@houseCount konaklama</span>
+                        </span>
+                    </a>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="hc-empty">
+                <span class="hc-card__icon"><svg class="icon" aria-hidden="true"><use href="#i-grid" /></svg></span>
+                <b>Henüz kategori eklenmedi</b>
+                <p>Konaklama türleri eklendiğinde burada listelenecek. Şimdilik tüm ilanlara göz atabilirsiniz.</p>
+                <a asp-controller="LayoutHouse" asp-action="Index" class="link">Tüm ilanları gör</a>
+            </div>
+        }
     </div>
 </section>

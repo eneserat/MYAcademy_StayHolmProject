@@ -156,5 +156,55 @@ namespace MYAcademy_StayHolmProject.Controllers
             await _houseService.DeleteHouseAsync(id);
             return RedirectToAction("HouseList");
         }
+
+        [HttpGet]
+        public async Task<IActionResult>UpdateHouse(string id)
+        {
+            var value = await _houseService.GetByIdHouseAsync(id);
+            if (value==null)
+            {
+                return NotFound();
+
+            }
+            var categories = await _categoryService.GetAllCategoriesAsync();
+            ViewBag.Categories=categories.Where(x=>x.IsActive).ToList();
+            var updateHouseDto = new UpdateHouseDto
+            {
+                HouseId = value.HouseId,
+                Title = value.Title,
+                Description = value.Description,
+                City = value.City,
+                District = value.District,
+                CategoryId = value.CategoryId, 
+                PricePerNight = value.PricePerNight,
+                GuestCapacity = value.GuestCapacity,
+                BedroomCount = value.BedroomCount,
+                BathroomCount = value.BathroomCount,
+                Rating = value.Rating,
+                ReviewCount = value.ReviewCount,
+                Amenities = value.Amenities,
+                ImageUrls = value.ImageUrls,
+                IsFeatured = value.IsFeatured,
+                IsActive = value.IsActive,
+                CreatedDate = value.CreatedDate
+            };
+            return View(updateHouseDto);
+
+        }
+        [HttpPost]
+        public async Task<IActionResult> UpdateHouse(UpdateHouseDto updateHouseDto)
+        {
+            if (!ModelState.IsValid)
+            {
+                var categories = await _categoryService.GetAllCategoriesAsync();
+                ViewBag.Categories = categories.Where(c => c.IsActive).ToList();
+
+                return View(updateHouseDto);
+            }
+
+            await _houseService.UpdateHouseAsync(updateHouseDto);
+
+            return RedirectToAction("HouseList");
+        }
     }
 }

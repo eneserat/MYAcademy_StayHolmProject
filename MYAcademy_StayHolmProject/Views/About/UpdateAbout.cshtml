@@ -1,0 +1,127 @@
+﻿@model MYAcademy_StayHolmProject.Dtos.AboutDtos.UpdateAboutDto
+@{
+    ViewData["Title"] = "Hakkımızda İçeriğini Düzenle";
+    Layout = "~/Views/Shared/AdminLayout/Index.cshtml";
+    var hasImage = !string.IsNullOrWhiteSpace(Model?.ImageUrl);
+}
+
+<main class="admin__main" id="main">
+    <div class="container">
+        <section class="page-header">
+            <div>
+                <ol class="breadcrumb">
+                    <li><a href="#">Gösterge Paneli</a></li>
+                    <li><a href="#">İçerik Yönetimi</a></li>
+                    <li><a asp-controller="About" asp-action="AboutList">Hakkımızda</a></li>
+                    <li><span aria-current="page">Düzenle</span></li>
+                </ol>
+                <h1 class="page-title">Hakkımızda İçeriğini Düzenle</h1>
+                <p class="page-subtitle">Sitedeki Hakkımızda sayfasında gösterilen başlığı, metni, görseli ve yayın durumunu güncelleyin.</p>
+            </div>
+            <div class="page-actions">
+                <a asp-controller="About" asp-action="AboutList" class="btn btn--secondary">
+                    <svg class="icon icon-sm"><use href="#i-chevron-left" /></svg>Geri Dön
+                </a>
+            </div>
+        </section>
+
+        <form asp-controller="About" asp-action="UpdateAbout" method="post" enctype="multipart/form-data" class="card">
+            <input type="hidden" asp-for="AboutId" />
+            <input type="hidden" asp-for="ImageUrl" />
+
+            <div class="card__header">
+                <h2 class="card__title">Hakkımızda Bilgileri</h2>
+                <span class="badge badge--dot @(Model?.IsActive == true ? "badge--success" : "badge--neutral")">@(Model?.IsActive == true ? "Yayında" : "Pasif")</span>
+            </div>
+
+            <div asp-validation-summary="ModelOnly" class="field__error" style="padding:0 22px 12px"></div>
+
+            <div class="form-grid" style="padding:0 22px 22px">
+                <span asp-validation-for="AboutId" class="field__error span-2"></span>
+
+                <div class="field span-2">
+                    <label asp-for="Title" class="field__label">Başlık</label>
+                    <input asp-for="Title" class="input" placeholder="Hakkımızda başlığını giriniz." />
+                    <span asp-validation-for="Title" class="field__error"></span>
+                </div>
+
+                <div class="field span-2">
+                    <label asp-for="Description" class="field__label">Açıklama</label>
+                    <textarea asp-for="Description" class="textarea" rows="10" placeholder="Stayholm'un hikâyesini, değerlerini ve misafirlere sunduklarını anlatın."></textarea>
+                    <span asp-validation-for="Description" class="field__error"></span>
+                </div>
+
+                <div class="field">
+                    <span class="field__label">Görsel Önizlemesi</span>
+                    <img id="aboutImagePreview"
+                         src="@Model?.ImageUrl"
+                         alt="Hakkımızda görseli"
+                         hidden="@(!hasImage)"
+                         style="width:100%; height:240px; object-fit:cover; border-radius:var(--radius); border:1px solid var(--c-border); background:var(--c-bg);" />
+                    <span class="field__hint" id="aboutImageEmpty" hidden="@hasImage">Henüz görsel eklenmemiş.</span>
+                </div>
+
+                <div class="field">
+                    <label asp-for="ImageFile" class="field__label">Yeni Görsel</label>
+                    <input asp-for="ImageFile" type="file" class="input" id="aboutImageFile" accept=".jpg,.jpeg,.png,.webp" style="padding-top:9px" />
+                    <span class="field__hint">JPG, JPEG, PNG veya WebP. Yeni görsel seçmezseniz mevcut görsel korunur.</span>
+                    <span asp-validation-for="ImageFile" class="field__error"></span>
+                </div>
+
+                <div class="field span-2">
+                    <span class="field__label" id="aboutStatusLabel">Yayın Durumu</span>
+                    <div class="segmented" role="radiogroup" aria-labelledby="aboutStatusLabel">
+                        <label>
+                            <input asp-for="IsActive" type="radio" value="true" id="IsActiveTrue" />
+                            <span>Aktif</span>
+                        </label>
+                        <label>
+                            <input asp-for="IsActive" type="radio" value="false" id="IsActiveFalse" />
+                            <span>Pasif</span>
+                        </label>
+                    </div>
+                    <span class="field__hint">Pasif içerik sitedeki Hakkımızda sayfasında gösterilmez.</span>
+                    <span asp-validation-for="IsActive" class="field__error"></span>
+                </div>
+            </div>
+
+            <div class="card__footer" style="justify-content:flex-end">
+                <a asp-controller="About" asp-action="AboutList" class="btn btn--secondary">Geri Dön</a>
+                <button type="submit" class="btn btn--primary">
+                    <svg class="icon icon-sm"><use href="#i-check" /></svg>Değişiklikleri Kaydet
+                </button>
+            </div>
+        </form>
+    </div>
+</main>
+
+<script>
+    (() => {
+        const fileInput = document.getElementById("aboutImageFile");
+        const preview = document.getElementById("aboutImagePreview");
+        const empty = document.getElementById("aboutImageEmpty");
+        if (!fileInput || !preview) return;
+
+        const originalSrc = preview.getAttribute("src") || "";
+        let objectUrl = null;
+
+        fileInput.addEventListener("change", () => {
+            if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+                objectUrl = null;
+            }
+
+            const file = fileInput.files && fileInput.files[0];
+            if (file) {
+                objectUrl = URL.createObjectURL(file);
+                preview.src = objectUrl;
+                preview.hidden = false;
+                if (empty) empty.hidden = true;
+            } else {
+                preview.src = originalSrc;
+                preview.hidden = !originalSrc;
+                if (empty) empty.hidden = !!originalSrc;
+            }
+        });
+    })();
+</script>

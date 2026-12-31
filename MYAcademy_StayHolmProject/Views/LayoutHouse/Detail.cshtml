@@ -1,0 +1,735 @@
+﻿@model MYAcademy_StayHolmProject.Dtos.HouseDtos.GetByIdHouseDto
+@{
+    ViewData["Title"] = Model.Title;
+    Layout = null;
+    var tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    var images = Model.ImageUrls?.Where(x => !string.IsNullOrWhiteSpace(x)).ToList() ?? new List<string>();
+    var thumbs = images.Skip(1).Take(4).ToList();
+    var extraCount = images.Count - 1 - thumbs.Count;
+    var amenities = Model.Amenities?.Where(x => !string.IsNullOrWhiteSpace(x)).ToList() ?? new List<string>();
+    var hasRating = Model.Rating > 0 || Model.ReviewCount > 0;
+    var location = string.Join(", ", new[] { Model.District, Model.City }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    var today = DateTime.Today.ToString("yyyy-MM-dd");
+    var maxGuests = Model.GuestCapacity > 0 ? Model.GuestCapacity : 1;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"] · Stayholm</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    @await Component.InvokeAsync("LayoutScriptsComponentPartial")
+    <style>
+        .dt-hero {
+            padding: calc(var(--nav-h) + clamp(28px, 4vw, 48px)) 0 clamp(32px, 4vw, 48px);
+            background: radial-gradient(90% 120% at 100% 0%, rgba(255,205,0,.12), rgba(255,205,0,0) 55%), linear-gradient(160deg, #24496B 0%, var(--ink) 60%);
+            color: rgba(255,255,255,.82)
+        }
+
+        .dt-crumbs {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 18px;
+            padding: 0;
+            list-style: none;
+            font-size: 14px
+        }
+
+            .dt-crumbs li {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                min-width: 0
+            }
+
+                .dt-crumbs li + li::before {
+                    content: "/";
+                    color: rgba(255,255,255,.4)
+                }
+
+            .dt-crumbs a {
+                color: rgba(255,255,255,.82)
+            }
+
+                .dt-crumbs a:hover {
+                    color: #fff
+                }
+
+            .dt-crumbs span {
+                overflow: hidden;
+                max-width: 32ch;
+                color: #fff;
+                white-space: nowrap;
+                text-overflow: ellipsis
+            }
+
+        .dt-title {
+            max-width: 26ch;
+            color: #fff;
+            font-size: clamp(28px, 3.6vw, 46px);
+            line-height: 1.1;
+            letter-spacing: -.025em
+        }
+
+        .dt-meta {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px 20px;
+            margin-top: 16px;
+            font-size: 15px
+        }
+
+            .dt-meta span {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px
+            }
+
+            .dt-meta .icon {
+                width: 18px;
+                height: 18px
+            }
+
+            .dt-meta b {
+                color: #fff
+            }
+
+        .dt-meta__star {
+            color: var(--sun)
+        }
+
+        .dt-tag {
+            height: 28px;
+            padding: 0 12px;
+            border-radius: 999px;
+            background: rgba(255,205,0,.16);
+            color: var(--sun);
+            font-size: 13px;
+            font-weight: 700
+        }
+
+        .dt-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 18px;
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 600
+        }
+
+            .dt-back:hover {
+                color: var(--ink)
+            }
+
+        .dt-body {
+            padding: clamp(24px, 3vw, 36px) 0 clamp(56px, 7vw, 96px)
+        }
+
+        .dt-gallery {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            grid-template-rows: repeat(2, clamp(150px, 17vw, 230px));
+            gap: 10px;
+            overflow: hidden;
+            border-radius: var(--r-xl)
+        }
+
+            .dt-gallery a {
+                position: relative;
+                display: block;
+                overflow: hidden
+            }
+
+                .dt-gallery a:first-child {
+                    grid-row: span 2
+                }
+
+            .dt-gallery .photo {
+                width: 100%;
+                height: 100%;
+                transition: transform .5s var(--ease)
+            }
+
+            .dt-gallery a:hover .photo {
+                transform: scale(1.03)
+            }
+
+        .dt-gallery--1 {
+            grid-template-columns: 1fr
+        }
+
+        .dt-gallery--2 {
+            grid-template-columns: 2fr 1fr
+        }
+
+        .dt-gallery--3 {
+            grid-template-columns: 2fr 1fr
+        }
+
+            .dt-gallery--2 a:nth-child(2) {
+                grid-row: span 2
+            }
+
+        .dt-gallery--4 a:nth-child(4) {
+            grid-column: span 2
+        }
+
+        .dt-more {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            background: rgba(15,34,51,.55);
+            color: #fff;
+            font-size: 18px;
+            font-weight: 700
+        }
+
+        .dt-noimg {
+            display: grid;
+            place-items: center;
+            align-content: center;
+            gap: 12px;
+            height: clamp(240px, 30vw, 420px);
+            border-radius: var(--r-xl);
+            color: #fff;
+            text-align: center
+        }
+
+            .dt-noimg .icon {
+                width: 44px;
+                height: 44px
+            }
+
+            .dt-noimg b {
+                font-size: 16px
+            }
+
+        .dt-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 380px;
+            gap: clamp(32px, 5vw, 72px);
+            align-items: start;
+            margin-top: clamp(28px, 4vw, 48px)
+        }
+
+        .dt-block {
+            padding: 28px 0;
+            border-top: 1px solid var(--line)
+        }
+
+            .dt-block:first-child {
+                padding-top: 0;
+                border-top: 0
+            }
+
+            .dt-block h2 {
+                margin-bottom: 16px;
+                color: var(--ink);
+                font-size: 21px;
+                letter-spacing: -.015em
+            }
+
+        .dt-facts {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px
+        }
+
+        .dt-fact {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            border: 1px solid var(--line);
+            border-radius: var(--r-md)
+        }
+
+            .dt-fact > span:first-child {
+                display: grid;
+                place-items: center;
+                width: 42px;
+                height: 42px;
+                border-radius: 12px;
+                background: var(--cobalt-50);
+                color: var(--cobalt);
+                flex: none
+            }
+
+            .dt-fact b {
+                display: block;
+                color: var(--ink);
+                font-size: 18px;
+                line-height: 1.2
+            }
+
+            .dt-fact small {
+                color: var(--muted);
+                font-size: 13.5px
+            }
+
+        .dt-desc {
+            max-width: 68ch;
+            color: #2D4153;
+            font-size: 16px;
+            line-height: 1.75;
+            white-space: pre-line
+        }
+
+        .dt-muted {
+            color: var(--muted);
+            font-size: 15px
+        }
+
+        .dt-amenities {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px 24px;
+            margin: 0;
+            padding: 0;
+            list-style: none
+        }
+
+            .dt-amenities li {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                color: var(--ink);
+                font-size: 15px
+            }
+
+                .dt-amenities li > span {
+                    display: grid;
+                    place-items: center;
+                    width: 30px;
+                    height: 30px;
+                    border-radius: 50%;
+                    background: #E7F3EC;
+                    color: var(--pine);
+                    flex: none
+                }
+
+            .dt-amenities .icon {
+                width: 16px;
+                height: 16px
+            }
+
+        .dt-score {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            padding: 20px;
+            border-radius: var(--r-lg);
+            background: var(--snow)
+        }
+
+            .dt-score > b {
+                color: var(--ink);
+                font-size: 40px;
+                line-height: 1;
+                letter-spacing: -.03em
+            }
+
+            .dt-score p {
+                margin: 0;
+                color: var(--muted);
+                font-size: 14.5px
+            }
+
+            .dt-score strong {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                color: var(--ink);
+                font-size: 15.5px
+            }
+
+            .dt-score .icon {
+                width: 18px;
+                height: 18px;
+                color: #E0A800
+            }
+
+        .dt-book {
+            position: sticky;
+            top: calc(var(--nav-h) + 24px);
+            padding: 24px;
+            border: 1px solid var(--line);
+            border-radius: var(--r-lg);
+            background: var(--paper);
+            box-shadow: var(--shadow-float)
+        }
+
+        .dt-price {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 20px
+        }
+
+            .dt-price > span:first-child {
+                color: var(--muted);
+                font-size: 15px
+            }
+
+            .dt-price b {
+                color: var(--ink);
+                font-size: 26px;
+                letter-spacing: -.02em
+            }
+
+            .dt-price small {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                color: var(--ink);
+                font-size: 14px;
+                font-weight: 600
+            }
+
+                .dt-price small .icon {
+                    width: 15px;
+                    height: 15px;
+                    color: #E0A800
+                }
+
+        .dt-picker {
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: var(--r-md)
+        }
+
+        .dt-picker__row {
+            display: grid;
+            grid-template-columns: 1fr 1fr
+        }
+
+            .dt-picker__row + .dt-picker__row,
+            .dt-picker > label + label {
+                border-top: 1px solid var(--line)
+            }
+
+            .dt-picker__row label + label {
+                border-left: 1px solid var(--line)
+            }
+
+        .dt-picker label {
+            display: block;
+            padding: 10px 14px;
+            cursor: pointer
+        }
+
+            .dt-picker label:focus-within {
+                background: var(--snow)
+            }
+
+        .dt-picker span {
+            display: block;
+            color: var(--ink);
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: .02em
+        }
+
+        .dt-picker input,
+        .dt-picker select {
+            width: 100%;
+            margin-top: 2px;
+            padding: 0;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            color: var(--ink);
+            font: inherit;
+            font-size: 14.5px
+        }
+
+        .dt-book .btn {
+            width: 100%;
+            margin-top: 16px
+        }
+
+            .dt-book .btn:disabled {
+                opacity: .55;
+                cursor: not-allowed
+            }
+
+        .dt-note {
+            display: flex;
+            gap: 8px;
+            margin-top: 14px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.5
+        }
+
+            .dt-note .icon {
+                width: 16px;
+                height: 16px;
+                margin-top: 1px
+            }
+
+        @@media (max-width: 1080px) {
+            .dt-layout {
+                grid-template-columns: minmax(0, 1fr) 330px
+            }
+        }
+
+        @@media (max-width: 900px) {
+            .dt-layout {
+                grid-template-columns: 1fr
+            }
+
+            .dt-book {
+                position: static
+            }
+        }
+
+        @@media (max-width: 760px) {
+            .dt-gallery,
+            .dt-gallery--2,
+            .dt-gallery--3,
+            .dt-gallery--4 {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-rows: 240px 120px;
+                border-radius: var(--r-lg)
+            }
+
+                .dt-gallery a:first-child {
+                    grid-column: span 2;
+                    grid-row: auto
+                }
+
+                .dt-gallery a:nth-child(n+4),
+                .dt-gallery--2 a:nth-child(2) {
+                    grid-row: auto
+                }
+
+                .dt-gallery a:nth-child(n+4) {
+                    display: none
+                }
+
+                .dt-gallery a:nth-child(2):last-child {
+                    grid-column: span 2
+                }
+
+            .dt-gallery--1 {
+                grid-template-rows: 260px
+            }
+
+            .dt-facts {
+                grid-template-columns: 1fr
+            }
+
+            .dt-amenities {
+                grid-template-columns: 1fr
+            }
+        }
+
+        @@media (prefers-reduced-motion: reduce) {
+            .dt-gallery .photo {
+                transition: none
+            }
+
+            .dt-gallery a:hover .photo {
+                transform: none
+            }
+        }
+    </style>
+</head>
+<body>
+    @await Component.InvokeAsync("LayoutSvgIconComponentPartial")
+
+    @await Component.InvokeAsync("LayoutNavbarComponentPartial")
+
+    <main id="main">
+        <section class="dt-hero">
+            <div class="wrap">
+                <ol class="dt-crumbs" aria-label="Sayfa konumu">
+                    <li><a href="/Layout/Index">Ana sayfa</a></li>
+                    <li><a asp-controller="LayoutHouse" asp-action="Index">Konaklama İlanları</a></li>
+                    <li><span aria-current="page">@Model.Title</span></li>
+                </ol>
+                <h1 class="dt-title">@Model.Title</h1>
+                <div class="dt-meta">
+                    @if (!string.IsNullOrWhiteSpace(location))
+                    {
+                        <span><svg class="icon"><use href="#i-pin" /></svg>@location</span>
+                    }
+                    @if (hasRating)
+                    {
+                        <span>
+                            <svg class="icon dt-meta__star"><use href="#i-star" /></svg><b>@Model.Rating.ToString("0.0", tr)</b>
+                            @if (Model.ReviewCount > 0)
+                            {
+                                <text>· @Model.ReviewCount değerlendirme</text>
+                            }
+                        </span>
+                    }
+                    else
+                    {
+                        <span><svg class="icon dt-meta__star"><use href="#i-star" /></svg>Yeni ilan · Henüz değerlendirme yok</span>
+                    }
+                    @if (Model.IsFeatured)
+                    {
+                        <span class="dt-tag">Öne çıkan</span>
+                    }
+                </div>
+            </div>
+        </section>
+
+        <div class="dt-body">
+            <div class="wrap">
+                <a asp-controller="LayoutHouse" asp-action="Index" class="dt-back"><svg class="icon icon-sm"><use href="#i-chevron-left" /></svg>Tüm ilanlara dön</a>
+
+                @if (images.Any())
+                {
+                    <div class="dt-gallery dt-gallery--@(Math.Min(images.Count, 5))">
+                        <a href="@images[0]" target="_blank" rel="noopener" aria-label="@Model.Title kapak fotoğrafını büyüt">
+                            <div class="photo fb-lake" style="--img:url('@images[0]')" role="img" aria-label="@Model.Title"></div>
+                        </a>
+                        @for (var i = 0; i < thumbs.Count; i++)
+                        {
+                            <a href="@thumbs[i]" target="_blank" rel="noopener" aria-label="@Model.Title fotoğraf @(i + 2)">
+                                <div class="photo fb-lake" style="--img:url('@thumbs[i]')" role="img" aria-label="@Model.Title fotoğraf @(i + 2)"></div>
+                                @if (i == thumbs.Count - 1 && extraCount > 0)
+                                {
+                                    <span class="dt-more">+@extraCount fotoğraf</span>
+                                }
+                            </a>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="dt-noimg photo fb-lake" role="img" aria-label="Bu ilan için fotoğraf bulunmuyor">
+                        <svg class="icon"><use href="#c-stuga" /></svg>
+                        <b>Bu ilan için henüz fotoğraf eklenmedi</b>
+                    </div>
+                }
+
+                <div class="dt-layout">
+                    <div>
+                        <section class="dt-block" aria-labelledby="dtFacts">
+                            <h2 id="dtFacts">Konaklama özellikleri</h2>
+                            <div class="dt-facts">
+                                <div class="dt-fact">
+                                    <span><svg class="icon"><use href="#i-users" /></svg></span>
+                                    <span><b>@Model.GuestCapacity</b><small>misafir</small></span>
+                                </div>
+                                <div class="dt-fact">
+                                    <span><svg class="icon"><use href="#i-bed" /></svg></span>
+                                    <span><b>@Model.BedroomCount</b><small>yatak odası</small></span>
+                                </div>
+                                <div class="dt-fact">
+                                    <span><svg class="icon" viewBox="0 0 24 24"><path d="M3.5 12h17v2.5a5 5 0 01-5 5h-7a5 5 0 01-5-5zM6 12V6a2 2 0 013.6-1.2M7 19.5l-1 1.5M17 19.5l1 1.5" /></svg></span>
+                                    <span><b>@Model.BathroomCount</b><small>banyo</small></span>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="dt-block" aria-labelledby="dtDesc">
+                            <h2 id="dtDesc">Bu konaklama hakkında</h2>
+                            @if (!string.IsNullOrWhiteSpace(Model.Description))
+                            {
+                                <p class="dt-desc">@Model.Description.Trim()</p>
+                            }
+                            else
+                            {
+                                <p class="dt-muted">Ev sahibi henüz bir açıklama eklemedi.</p>
+                            }
+                        </section>
+
+                        <section class="dt-block" aria-labelledby="dtAmenities">
+                            <h2 id="dtAmenities">Sunulan olanaklar</h2>
+                            @if (amenities.Any())
+                            {
+                                <ul class="dt-amenities">
+                                    @foreach (var amenity in amenities)
+                                    {
+                                        <li><span><svg class="icon"><use href="#i-check" /></svg></span>@amenity</li>
+                                    }
+                                </ul>
+                            }
+                            else
+                            {
+                                <p class="dt-muted">Bu ilan için olanak bilgisi eklenmedi.</p>
+                            }
+                        </section>
+
+                        <section class="dt-block" aria-labelledby="dtReviews">
+                            <h2 id="dtReviews">Değerlendirmeler</h2>
+                            @if (hasRating)
+                            {
+                                <div class="dt-score">
+                                    <b>@Model.Rating.ToString("0.0", tr)</b>
+                                    <div>
+                                        <strong><svg class="icon"><use href="#i-star" /></svg>5 üzerinden ortalama puan</strong>
+                                        <p>@(Model.ReviewCount > 0 ? $"{Model.ReviewCount} misafir değerlendirmesine göre" : "Henüz yazılı değerlendirme yok")</p>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="dt-score">
+                                    <div>
+                                        <strong><svg class="icon"><use href="#i-star" /></svg>Henüz değerlendirme yok</strong>
+                                        <p>Bu evde konaklayan ilk misafirlerden biri olun, deneyiminizi paylaşın.</p>
+                                    </div>
+                                </div>
+                            }
+                        </section>
+                    </div>
+
+                    <aside class="dt-book" aria-labelledby="dtBook">
+                        <div class="dt-price">
+                            <span id="dtBook"><b>@Model.PricePerNight.ToString("N0", tr) SEK</b> / gece</span>
+                            @if (hasRating)
+                            {
+                                <small><svg class="icon"><use href="#i-star" /></svg>@Model.Rating.ToString("0.0", tr)</small>
+                            }
+                        </div>
+
+                        <div class="dt-picker">
+                            <div class="dt-picker__row">
+                                <label>
+                                    <span>GİRİŞ</span>
+                                    <input type="date" min="@today" aria-label="Giriş tarihi" />
+                                </label>
+                                <label>
+                                    <span>ÇIKIŞ</span>
+                                    <input type="date" min="@today" aria-label="Çıkış tarihi" />
+                                </label>
+                            </div>
+                            <label>
+                                <span>MİSAFİR</span>
+                                <select aria-label="Misafir sayısı">
+                                    @for (var g = 1; g <= maxGuests; g++)
+                                    {
+                                        <option value="@g">@g misafir</option>
+                                    }
+                                </select>
+                            </label>
+                        </div>
+
+                        <button type="button" class="btn btn--primary" disabled>Rezervasyon yap</button>
+
+                        <p class="dt-note"><svg class="icon"><use href="#i-info" /></svg>Online rezervasyon çok yakında. Bu ev en fazla @maxGuests misafir ağırlayabilir.</p>
+                    </aside>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    @await Component.InvokeAsync("LayoutFooterComponentPartial")
+</body>
+</html>

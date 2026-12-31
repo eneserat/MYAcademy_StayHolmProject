@@ -110,9 +110,28 @@ namespace MYAcademy_StayHolmProject.Services.Concrete
 
         public async Task UpdateHouseAsync(UpdateHouseDto updateHouseDto)
         {
-           var value = _mapper.Map<House>(updateHouseDto);
-            await _houseCollection.FindOneAndReplaceAsync(x=>x.HouseId==value.HouseId,value);
+            var existingHouse = await _houseCollection
+                .Find(x => x.HouseId == updateHouseDto.HouseId)
+                .FirstOrDefaultAsync();
 
+            if (existingHouse == null)
+            {
+                throw new InvalidOperationException("Güncellenecek konaklama ilanı bulunamadı.");
+            }
+
+            var existingImages = existingHouse.ImageUrls;
+
+            _mapper.Map(updateHouseDto, existingHouse);
+
+            if (updateHouseDto.ImageUrls == null || updateHouseDto.ImageUrls.Count == 0)
+            {
+                existingHouse.ImageUrls = existingImages;
+            }
+
+            await _houseCollection.ReplaceOneAsync(
+                x => x.HouseId == existingHouse.HouseId,
+                existingHouse
+            );
         }
 
         private async Task<List<string>> SaveImagesAsync(List<IFormFile>? images, List<string> savedFiles)
@@ -177,6 +196,9 @@ namespace MYAcademy_StayHolmProject.Services.Concrete
             }
         }
 
-
+        public Task<List<ResultHouseDto>> GetFeaturedHousesAsync()
+        {
+            throw new NotImplementedException();
+        }
     }
 }
